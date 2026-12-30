@@ -1,4 +1,4 @@
-import { MessageCircle, Send, ShieldCheck, UserRound } from "lucide-react";
+import { Cpu, MessageCircle, Send, ShieldCheck, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import { SignOutForm } from "@/features/auth/sign-out-form";
 import { requireUser } from "@/lib/auth";
@@ -7,14 +7,32 @@ import { getWhatsAppPreferences } from "@/features/whatsapp/data";
 import { WhatsAppForm } from "@/features/whatsapp/form";
 import { TelegramForm } from "@/features/telegram/form";
 import { getTelegramPreferences, telegramDestination } from "@/features/telegram/notifications";
+import { getLlmGatewayConfig, sanitizeProviderUrl } from "@/features/llm/gateway";
+import { listRecentLlmRequests } from "@/features/llm/matching";
+import { GatewayStatusCard } from "@/features/llm/gateway-status-card";
 
 export const metadata: Metadata = { title: "Pengaturan" };
 
 export default async function SettingsPage() {
   const { user } = await requireUser();
-  const [whatsapp, telegram] = await Promise.all([getWhatsAppPreferences(), getTelegramPreferences(user.id)]);
+  const [whatsapp, telegram, llmRequests] = await Promise.all([
+    getWhatsAppPreferences(),
+    getTelegramPreferences(user.id),
+    listRecentLlmRequests(user.id, 10).catch(() => []),
+  ]);
+  const llmConfig = getLlmGatewayConfig();
   return <div className="stack profile-page">
     <header className="page-heading"><h1>Pengaturan</h1><p>Kelola akun, notifikasi, dan sesi Scoutly Anda.</p></header>
+    <section className="panel form-section settings-section">
+      <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway (FreeLLMAPI / OpenAI-Compatible)</h2><p>Konfigurasi endpoint LLM untuk evaluasi kecocokan AI dan pemantauan latensi permintaan.</p></div></div>
+      <GatewayStatusCard
+        configured={llmConfig.configured}
+        providerUrl={sanitizeProviderUrl(llmConfig.baseUrl)}
+        defaultModel={llmConfig.defaultModel}
+        matchingModel={llmConfig.matchingModel}
+        recentRequests={llmRequests}
+      />
+    </section>
     <section className="panel form-section settings-section">
       <div className="section-heading"><span className="section-icon"><Send size={19} /></span><div><h2>Telegram</h2><p>Kirim lowongan baru dari Job Pipeline ke Telegram jika skornya mencapai batas yang Anda pilih.</p></div></div>
       {telegram ? <TelegramForm {...telegram} configured={Boolean(telegramDestination(user))} /> : <Notice tone="error">Pengaturan Telegram belum dapat dimuat.</Notice>}

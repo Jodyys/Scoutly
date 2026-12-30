@@ -8,6 +8,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { getJob } from "@/features/jobs/data";
 import { existingApplication } from "@/features/applications/data";
 import { MatchPanel } from "@/features/matching/match-panel";
+import { AiMatchCard } from "@/features/llm/ai-match-card";
+import { getJobEvaluation } from "@/features/llm/matching";
+import { requireUser } from "@/lib/auth";
 import { formatJobDate, formatSalary, jobTitle } from "@/features/jobs/format";
 import { JobControls } from "@/features/jobs/job-controls";
 import { employmentTypes, experienceLevels, normalizeJobUrl, workModes } from "@/features/jobs/schema";
@@ -16,10 +19,14 @@ export const metadata: Metadata = { title: "Detail lowongan" };
 
 export default async function JobDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hasil?: string; telegram?: string }> }) {
   const { id } = await params;
+  const { user } = await requireUser();
   const { job, error } = await getJob(id);
   if (error) return <div className="stack"><h1>Detail lowongan</h1><Notice tone="error">Detail lowongan belum dapat dimuat.</Notice><RetryButton /></div>;
   if (!job) notFound();
-  const application = await existingApplication(job.id);
+  const [application, aiEvaluation] = await Promise.all([
+    existingApplication(job.id),
+    getJobEvaluation(user.id, job.id).catch(() => null),
+  ]);
   const title = jobTitle(job.title);
   const source = job.source_url ? normalizeJobUrl(job.source_url) : null;
   const { hasil: result, telegram } = await searchParams;
@@ -46,6 +53,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
     </section>
     <section className="panel form-section stack"><h2>Deskripsi lowongan</h2>{job.description ? <p className="job-description">{job.description}</p> : <p className="field-hint">Deskripsi belum ditambahkan.</p>}</section>
     <MatchPanel job={job} />
+    <AiMatchCard jobId={job.id} initial={aiEvaluation} />
     {job.notes && <section className="panel form-section stack"><h2>Catatan pribadi</h2><p className="job-description">{job.notes}</p></section>}
   </div>;
 }
