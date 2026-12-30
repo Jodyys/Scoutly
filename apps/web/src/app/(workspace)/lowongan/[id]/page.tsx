@@ -10,6 +10,9 @@ import { existingApplication } from "@/features/applications/data";
 import { MatchPanel } from "@/features/matching/match-panel";
 import { AiMatchCard } from "@/features/llm/ai-match-card";
 import { getJobEvaluation } from "@/features/llm/matching";
+import { listJobDocuments } from "@/features/prep/generator";
+import { resolvePlatformPolicy } from "@/features/prep/policies";
+import { PrepPanel } from "@/features/prep/prep-panel";
 import { requireUser } from "@/lib/auth";
 import { formatJobDate, formatSalary, jobTitle } from "@/features/jobs/format";
 import { JobControls } from "@/features/jobs/job-controls";
@@ -23,9 +26,11 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
   const { job, error } = await getJob(id);
   if (error) return <div className="stack"><h1>Detail lowongan</h1><Notice tone="error">Detail lowongan belum dapat dimuat.</Notice><RetryButton /></div>;
   if (!job) notFound();
-  const [application, aiEvaluation] = await Promise.all([
+  const [application, aiEvaluation, prepDocs, platformPolicy] = await Promise.all([
     existingApplication(job.id),
     getJobEvaluation(user.id, job.id).catch(() => null),
+    listJobDocuments(user.id, job.id).catch(() => []),
+    resolvePlatformPolicy(job.source_url),
   ]);
   const title = jobTitle(job.title);
   const source = job.source_url ? normalizeJobUrl(job.source_url) : null;
@@ -54,6 +59,7 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
     <section className="panel form-section stack"><h2>Deskripsi lowongan</h2>{job.description ? <p className="job-description">{job.description}</p> : <p className="field-hint">Deskripsi belum ditambahkan.</p>}</section>
     <MatchPanel job={job} />
     <AiMatchCard jobId={job.id} initial={aiEvaluation} />
+    <PrepPanel jobId={job.id} jobTitle={title} policy={platformPolicy} initialDocuments={prepDocs} />
     {job.notes && <section className="panel form-section stack"><h2>Catatan pribadi</h2><p className="job-description">{job.notes}</p></section>}
   </div>;
 }
