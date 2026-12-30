@@ -1,28 +1,36 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { SessionUser } from "@/lib/auth";
+import { query } from "@/lib/db";
 import type { jobValues } from "@/features/jobs/schema";
 import { getJobPreferences } from "@/features/matching/data";
 import { scoreJob, strongMatchThreshold } from "@/features/matching/score";
 import { getCandidateProfile } from "@/features/profile/data";
 
-export function telegramDestination(user: User) {
+export function telegramDestination(user: SessionUser) {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
   const owner = process.env.TELEGRAM_ACCOUNT_EMAIL?.trim().toLowerCase();
   if (!token || !/^\d+:[\w-]+$/.test(token) || !chatId || !/^[1-9]\d{0,15}$/.test(chatId)
-    || !owner || !user.email_confirmed_at || user.email?.toLowerCase() !== owner) return null;
+    || !owner || !user.email_verified_at || user.email.toLowerCase() !== owner) return null;
   return { token, chatId };
 }
 
-export async function getTelegramPreferences(supabase: SupabaseClient, userId: string) {
-  const { data, error } = await supabase.from("telegram_preferences").select("enabled, minimum_score").eq("user_id", userId).maybeSingle();
-  return error ? null : data ?? { enabled: false, minimum_score: strongMatchThreshold };
+export async function getTelegramPreferences(userId: string) {
+  try {
+    const { rows } = await query<{ enabled: boolean; minimum_score: number }>(
+      "select enabled, minimum_score from public.telegram_preferences where user_id = $1 limit 1",
+      [userId],
+    );
+    return rows[0] ?? { enabled: false, minimum_score: strongMatchThreshold };
+  } catch {
+    return null;
+  }
 }
 
-export async function notifyNewJob(supabase: SupabaseClient, user: User, job: ReturnType<typeof jobValues>) {
+export async function notifyNewJob(user: SessionUser, job: ReturnType<typeof jobValues>) {
   const destination = telegramDestination(user);
   if (!destination) return;
   try {
-    const telegram = await getTelegramPreferences(supabase, user.id);
+    const telegram = await getTelegramPreferences(user.id);
     if (!telegram) return "gagal";
     if (!telegram.enabled) return;
 

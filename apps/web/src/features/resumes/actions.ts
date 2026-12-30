@@ -3,68 +3,95 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
+import { query } from "@/lib/db";
+import { deletePrivateFiles, readPrivateFile, savePrivateFile } from "@/lib/storage";
 import { getCandidateProfile } from "@/features/profile/data";
 import { saveCandidateProfile } from "@/features/profile/actions";
 import { findResume } from "./data";
-import { contactSuggestions, readPdf, resumeBucket, resumeId } from "./file";
+import { contactSuggestions, readPdf, resumeId } from "./file";
 
-type Session = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 export type ResumeState = { error?: string; success?: string; warning?: string };
-const sessionError = { error: "Sesi berakhir. Masuk kembali ke AutoApply." };
+const sessionError = { error: "Sesi berakhir. Masuk kembali ke Scoutly." };
 const uploadError = { error: "CV belum bisa disimpan. Coba lagi dalam beberapa saat." };
 const missing = { error: "CV sudah berubah atau tidak tersedia. Muat ulang halaman." };
 
-async function cleanOldFiles({ supabase, user }: Session) {
-  const { data, error } = await supabase.from("resume_file_cleanup").select("file_path").eq("user_id", user.id).limit(100);
-  if (error || !data) return false;
-  const paths = data.map(({ file_path }) => file_path);
-  if (!paths.length) return true;
-
-  const { error: storageError } = await supabase.storage.from(resumeBucket).remove(paths);
-  if (storageError) return false;
-  const { error: queueError } = await supabase.from("resume_file_cleanup").delete().eq("user_id", user.id).in("file_path", paths);
-  return !queueError;
+async function cleanOldFiles(userId: string) {
+  try {
+    const { rows } = await query<{ file_path: string }>(
+      "select file_path from public.resume_file_cleanup where user_id = $1 limit 100",
+      [userId],
+    );
+    const paths = rows.map(({ file_path }) => file_path);
+    if (!paths.length) return true;
+    const deleted = await deletePrivateFiles(paths);
+    if (!deleted) return false;
+    await query("delete from public.resume_file_cleanup where user_id = $1 and file_path = any($2::text[])", [userId, paths]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function saveResume(id: string | null, currentLabel: string, _state: ResumeState, form: FormData): Promise<ResumeState> {
   const session = await getSessionUser();
   if (!session) return sessionError;
   if (id !== null && !resumeId.safeParse(id).success) return missing;
-  const { supabase, user } = session;
+  const { user } = session;
   const label = z.string().trim().min(1).max(100).safeParse(form.get("label") ?? currentLabel);
   if (!label.success) return { error: "Isi label CV dengan 1–100 karakter." };
 
   const validated = await readPdf(form.get("pdf"));
   if ("error" in validated) return { error: validated.error };
 
-  const current = id ? await findResume(supabase, user.id, id) : null;
+  const current = id ? await findResume(user.id, id) : null;
   if (current && (current.error || !current.data)) return missing;
   const cvId = id ?? randomUUID();
-  const path = `${user.id}/${randomUUID()}.pdf`;
-  const bucket = supabase.storage.from(resumeBucket);
-  const pdf = new Blob([validated.file], { type: "application/pdf" });
-  const { error: storageError } = await bucket.upload(path, pdf, { contentType: "application/pdf", cacheControl: "0" });
-  if (storageError) return uploadError;
+  const relPath = `${user.id}/${randomUUID()}.pdf`;
+  const bytes = new Uint8Array(await validated.file.arrayBuffer());
 
-  const values = { file_path: path, file_name: validated.fileName, file_size: validated.file.size, label: label.data, uploaded_at: new Date().toISOString() };
-  const write = current?.data
-    ? supabase.from("resumes").update(values).eq("user_id", user.id).eq("id", cvId).eq("file_path", current.data.file_path)
-    : supabase.from("resumes").insert({ id: cvId, user_id: user.id, ...values });
-  const result = await write.select("id").maybeSingle();
+  try {
+    await savePrivateFile(relPath, bytes);
+  } catch {
+    return uploadError;
+  }
 
-  if (result.error || !result.data) {
-    // Confirm the new file is unreferenced before removal if the database response was lost.
-    const check = await findResume(supabase, user.id, cvId);
+  let savedId: string | null = null;
+  let dbError = false;
+  try {
+    const uploadedAt = new Date().toISOString();
+    const res = current?.data
+      ? await query<{ id: string }>(
+          `update public.resumes
+           set file_path = $1, file_name = $2, file_size = $3, label = $4, uploaded_at = $5
+           where user_id = $6 and id = $7 and file_path = $8
+           returning id`,
+          [relPath, validated.fileName, validated.file.size, label.data, uploadedAt, user.id, cvId, current.data.file_path],
+        )
+      : await query<{ id: string }>(
+          `insert into public.resumes (id, user_id, file_path, file_name, file_size, label, uploaded_at)
+           values ($1, $2, $3, $4, $5, $6, $7)
+           returning id`,
+          [cvId, user.id, relPath, validated.fileName, validated.file.size, label.data, uploadedAt],
+        );
+    savedId = res.rows[0]?.id ?? null;
+  } catch {
+    dbError = true;
+  }
+
+  if (dbError || !savedId) {
+    const check = await findResume(user.id, cvId);
     if (check.error) return uploadError;
-    if (check.data?.file_path !== path) {
-      const { error } = await bucket.remove([path]);
-      if (error) await supabase.from("resume_file_cleanup").insert({ user_id: user.id, file_path: path });
-      return current && !result.error ? missing : uploadError;
+    if (check.data?.file_path !== relPath) {
+      const removed = await deletePrivateFiles([relPath]);
+      if (!removed) {
+        await query("insert into public.resume_file_cleanup (user_id, file_path) values ($1, $2) on conflict do nothing", [user.id, relPath]).catch(() => {});
+      }
+      return current && !dbError ? missing : uploadError;
     }
   }
 
-  const cleaned = await cleanOldFiles(session);
+  const cleaned = await cleanOldFiles(user.id);
   revalidatePath("/cv");
   return { success: current ? "PDF CV sudah diganti." : "CV tersimpan.", warning: cleaned ? undefined : "Sebagian file lama masih menunggu penghapusan. Coba bersihkan lagi dari halaman ini." };
 }
@@ -73,24 +100,33 @@ export async function changeDefaultResume(id: string): Promise<ResumeState> {
   const session = await getSessionUser();
   if (!session) return sessionError;
   if (!resumeId.safeParse(id).success) return missing;
-  const { error } = await session.supabase.rpc("set_default_resume", { p_id: id });
-  if (error) return { error: "CV utama belum dapat diubah." };
-  revalidatePath("/cv");
-  return { success: "CV utama diperbarui." };
+  try {
+    await query("select public.set_default_resume($1, $2)", [session.user.id, id]);
+    revalidatePath("/cv");
+    return { success: "CV utama diperbarui." };
+  } catch {
+    return { error: "CV utama belum dapat diubah." };
+  }
 }
 
 export async function removeResume(id: string): Promise<ResumeState> {
   const session = await getSessionUser();
   if (!session) return sessionError;
   if (!resumeId.safeParse(id).success) return missing;
-  const { data: current, error: lookupError } = await findResume(session.supabase, session.user.id, id);
+  const { data: current, error: lookupError } = await findResume(session.user.id, id);
   if (lookupError) return { error: "CV belum dapat dihapus. Coba lagi." };
   if (current) {
-    const { data, error } = await session.supabase.from("resumes").delete().eq("user_id", session.user.id).eq("id", id).eq("file_path", current.file_path).select("id").maybeSingle();
-    if (error) return { error: "CV belum dapat dihapus. Coba lagi." };
-    if (!data) return missing;
+    try {
+      const { rows } = await query<{ id: string }>(
+        "delete from public.resumes where user_id = $1 and id = $2 and file_path = $3 returning id",
+        [session.user.id, id, current.file_path],
+      );
+      if (!rows[0]) return missing;
+    } catch {
+      return { error: "CV belum dapat dihapus. Coba lagi." };
+    }
   }
-  const cleaned = await cleanOldFiles(session);
+  const cleaned = await cleanOldFiles(session.user.id);
   revalidatePath("/cv");
   return cleaned ? { success: "CV dihapus." } : { warning: "CV sudah dihapus dari daftar. Penghapusan file masih tertunda." };
 }
@@ -98,7 +134,7 @@ export async function removeResume(id: string): Promise<ResumeState> {
 export async function retryResumeCleanup(): Promise<ResumeState> {
   const session = await getSessionUser();
   if (!session) return sessionError;
-  const cleaned = await cleanOldFiles(session);
+  const cleaned = await cleanOldFiles(session.user.id);
   revalidatePath("/cv");
   return cleaned ? { success: "File lama sudah dibersihkan." } : { error: "Penghapusan file masih tertunda. Coba lagi." };
 }
@@ -107,15 +143,14 @@ export async function reviewResume(id: string) {
   const session = await getSessionUser();
   if (!session) return sessionError;
   if (!resumeId.safeParse(id).success) return missing;
-  const { supabase, user } = session;
-  const { data: resume } = await findResume(supabase, user.id, id);
+  const { data: resume } = await findResume(session.user.id, id);
   if (!resume) return missing;
-  const { data: file } = await supabase.storage.from(resumeBucket).download(resume.file_path);
-  if (!file) return { error: "PDF belum bisa dibaca dari penyimpanan." };
+  const buffer = await readPrivateFile(resume.file_path);
+  if (!buffer) return { error: "PDF belum bisa dibaca dari penyimpanan." };
 
   try {
     const { extractPdf } = await import("./pdf");
-    const { text, truncated } = await extractPdf(file);
+    const { text, truncated } = await extractPdf(new Blob([new Uint8Array(buffer)], { type: "application/pdf" }));
     const profile = await getCandidateProfile();
     const suggestions = contactSuggestions(text);
     return {

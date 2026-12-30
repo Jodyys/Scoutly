@@ -1,6 +1,6 @@
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
-import { requireUser } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
 import { getCandidateProfile } from "./data";
 import { ProfileForm } from "./profile-form";
 

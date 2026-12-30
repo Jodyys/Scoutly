@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: scoutly-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scoutly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scoutly_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-scoutly}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - scoutly_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scoutly} -d ${POSTGRES_DB:-scoutly}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: scoutly-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-scoutly}:${POSTGRES_PASSWORD:-scoutly_dev_password}@postgres:5432/${POSTGRES_DB:-scoutly}
+      STORAGE_DIR: /data/documents
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      TELEGRAM_ACCOUNT_EMAIL: ${TELEGRAM_ACCOUNT_EMAIL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DEFAULT_MODEL: ${LLM_DEFAULT_MODEL:-auto}
+      LLM_MATCHING_MODEL: ${LLM_MATCHING_MODEL:-auto}
+      LLM_COVER_LETTER_MODEL: ${LLM_COVER_LETTER_MODEL:-auto}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - scoutly_documents:/data/documents
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  scoutly_pgdata:
+  scoutly_documents:

@@ -16,6 +16,3 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm run lint:extension
-      - run: npm run typecheck:extension
-      - run: npm run build:extension

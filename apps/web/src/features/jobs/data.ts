@@ -1,4 +1,5 @@
-import { requireUser } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth";
+import { pgErrorCode, query } from "@/lib/db";
 import { experienceLevel, employmentType, jobId, workMode, type JobDraft, type JobFilters } from "./schema";
 import type { z } from "zod";
 
@@ -19,38 +20,72 @@ export type Job = JobSummary & {
 };
 
 export async function listJobs(filters: JobFilters) {
-  const { supabase } = await requireUser();
+  const { user } = await requireUser();
   const offset = (filters.halaman - 1) * jobPageSize;
-  const { data, error, count } = await supabase.rpc("search_job_inbox", {
-    p_query: filters.q || null, p_location: filters.lokasi || null, p_work_mode: filters.mode || null,
-    p_employment_type: filters.tipe || null, p_experience: filters.pengalaman || null,
-    p_salary_min: filters.gajiMin ? Number(filters.gajiMin) : null,
-    p_salary_max: filters.gajiMax ? Number(filters.gajiMax) : null,
-    p_saved: filters.view === "saved",
-  }, { count: "exact" }).select(summaryColumns)
-    .order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + jobPageSize - 1);
+  const params = [
+    user.id,
+    filters.q || null,
+    filters.lokasi || null,
+    filters.mode || null,
+    filters.tipe || null,
+    filters.pengalaman || null,
+    filters.gajiMin ? Number(filters.gajiMin) : null,
+    filters.gajiMax ? Number(filters.gajiMax) : null,
+    filters.view === "saved",
+  ];
 
-  return { jobs: (data ?? []) as JobSummary[], error, count: count ?? 0 };
+  try {
+    const [rowsRes, countRes] = await Promise.all([
+      query<JobSummary>(
+        `select ${summaryColumns}
+         from public.search_job_inbox($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         order by created_at desc, id desc
+         limit $10 offset $11`,
+        [...params, jobPageSize, offset],
+      ),
+      query<{ total: number }>(
+        "select count(*)::bigint as total from public.search_job_inbox($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+        params,
+      ),
+    ]);
+    return { jobs: rowsRes.rows, error: null, count: countRes.rows[0]?.total ?? 0 };
+  } catch (error) {
+    return { jobs: [] as JobSummary[], error: { code: pgErrorCode(error) }, count: 0 };
+  }
 }
 
 export async function getJob(id: string) {
-  const { supabase, user } = await requireUser();
+  const { user } = await requireUser();
   if (!jobId.safeParse(id).success) return { job: null, error: null };
-  const { data, error } = await supabase.from("jobs")
-    .select(`${summaryColumns}, source_url, description, notes, salary_min, salary_max, experience_requirement, date_posted, updated_at`)
-    .eq("id", id).eq("user_id", user.id).maybeSingle();
-  return { job: data as unknown as Job | null, error };
+  try {
+    const { rows } = await query<Job>(
+      `select ${summaryColumns}, source_url, description, notes, salary_min, salary_max, experience_requirement, date_posted, updated_at
+       from public.jobs where id = $1 and user_id = $2 limit 1`,
+      [id, user.id],
+    );
+    return { job: rows[0] ?? null, error: null };
+  } catch (error) {
+    return { job: null, error };
+  }
 }
 
 export async function jobDashboard() {
-  const { supabase, user } = await requireUser();
-  const [all, saved, recent] = await Promise.all([
-    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_saved", true),
-    supabase.from("jobs").select(summaryColumns).eq("user_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(4),
-  ]);
-  if (all.error || saved.error || recent.error) return null;
-  return { total: all.count ?? 0, saved: saved.count ?? 0, recent: recent.data as unknown as JobSummary[] };
+  const { user } = await requireUser();
+  try {
+    const [counts, recent] = await Promise.all([
+      query<{ total: number; saved: number }>(
+        "select count(*)::bigint as total, count(*) filter (where is_saved)::bigint as saved from public.jobs where user_id = $1",
+        [user.id],
+      ),
+      query<JobSummary>(
+        `select ${summaryColumns} from public.jobs where user_id = $1 order by created_at desc, id desc limit 4`,
+        [user.id],
+      ),
+    ]);
+    return { total: counts.rows[0]?.total ?? 0, saved: counts.rows[0]?.saved ?? 0, recent: recent.rows };
+  } catch {
+    return null;
+  }
 }
 
 export function draftFromJob(job: Job): JobDraft {
