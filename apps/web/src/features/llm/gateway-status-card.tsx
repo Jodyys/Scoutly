@@ -9,15 +9,11 @@ import type { LlmRequestRow } from "./matching";
 
 export function GatewayStatusCard({
   configured,
-  providerUrl,
-  defaultModel,
-  matchingModel,
+  providers,
   recentRequests,
 }: {
   configured: boolean;
-  providerUrl: string;
-  defaultModel: string;
-  matchingModel: string;
+  providers: Array<{ id: string; label: string; model: string; url: string }>;
   recentRequests: LlmRequestRow[];
 }) {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -28,16 +24,25 @@ export function GatewayStatusCard({
     startTransition(async () => {
       const res = await testLlmGatewayAction();
       if (res.error) setNotice({ tone: "error", text: res.error });
-      else setNotice({ tone: "success", text: `AI Gateway terhubung (${res.model}) dalam ${res.latencyMs} ms.` });
+      else setNotice({ tone: "success", text: `AI Gateway terhubung ke ${res.provider ?? "provider"} (${res.model}) dalam ${res.latencyMs} ms.` });
     });
   };
 
   return (
     <div className="stack">
       <dl className="account-details">
-        <div><dt>Status Gateway</dt><dd>{configured ? "Terkonfigurasi" : "Belum dikonfigurasi (Fallback deterministik aktif)"}</dd></div>
-        <div><dt>Endpoint</dt><dd>{configured ? providerUrl : "Set LLM_BASE_URL di .env"}</dd></div>
-        <div><dt>Model Default / Matching</dt><dd>{defaultModel} / {matchingModel}</dd></div>
+        <div>
+          <dt>Status Gateway</dt>
+          <dd>{configured ? `Aktif (${providers.length} provider failover)` : "Belum dikonfigurasi (Fallback deterministik aktif)"}</dd>
+        </div>
+        <div>
+          <dt>Antrean Failover</dt>
+          <dd>
+            {configured
+              ? providers.map((p, idx) => `${idx + 1}. ${p.label} (${p.model})`).join(" → ")
+              : "Isi GROQ_API_KEY / CEREBRAS_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY / MISTRAL_API_KEY atau LLM_BASE_URL di .env"}
+          </dd>
+        </div>
       </dl>
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}

@@ -21,11 +21,11 @@ export async function runAiMatchAction(jobId: string): Promise<{ evaluation?: Ma
   }
 }
 
-export async function testLlmGatewayAction(): Promise<{ ok?: boolean; model?: string; latencyMs?: number; error?: string }> {
+export async function testLlmGatewayAction(): Promise<{ ok?: boolean; provider?: string; model?: string; latencyMs?: number; error?: string }> {
   const { user } = await requireUser();
   const cfg = getLlmGatewayConfig();
   if (!cfg.configured) {
-    return { error: "LLM_BASE_URL belum dikonfigurasi di environment server." };
+    return { error: "Belum ada provider LLM yang dikonfigurasi di environment server." };
   }
 
   const started = Date.now();
@@ -40,15 +40,15 @@ export async function testLlmGatewayAction(): Promise<{ ok?: boolean; model?: st
     await recordLlmRequest({
       userId: user.id,
       taskType: "health_check",
-      model: res.model,
-      providerUrl: cfg.baseUrl,
+      model: `${res.providerId}:${res.model}`,
+      providerUrl: res.providerUrl,
       status: "ok",
       latencyMs: res.latencyMs,
       promptTokens: res.promptTokens,
       completionTokens: res.completionTokens,
     });
     revalidatePath("/pengaturan");
-    return { ok: true, model: res.model, latencyMs: res.latencyMs };
+    return { ok: true, provider: res.providerId, model: res.model, latencyMs: res.latencyMs };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Koneksi AI Gateway gagal.";
     await recordLlmRequest({

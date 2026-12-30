@@ -204,8 +204,8 @@ export async function evaluateJobWithAI(user: SessionUser, job: Job): Promise<Ma
       await recordLlmRequest({
         userId: user.id,
         taskType: "match_evaluation",
-        model: res.model,
-        providerUrl: cfg.baseUrl,
+        model: `${res.providerId}:${res.model}`,
+        providerUrl: res.providerUrl,
         status: "ok",
         latencyMs: res.latencyMs,
         promptTokens: res.promptTokens,

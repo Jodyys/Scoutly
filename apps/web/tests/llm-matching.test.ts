@@ -56,6 +56,83 @@ describe("LLM Gateway helpers", () => {
     expect(res.promptTokens).toBe(120);
     expect(res.completionTokens).toBe(45);
   });
+
+  it("fails over immediately to next provider on 429 rate limit", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Rate limit exceeded", { status: 429 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "gemini-2.5-flash",
+            choices: [{ message: { content: "OK" } }],
+            usage: { prompt_tokens: 10, completion_tokens: 2 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await callChatCompletion([{ role: "user", content: "ping" }], {
+      config: {
+        configured: true,
+        baseUrl: "https://api.groq.com/openai/v1",
+        apiKey: "groq-key",
+        defaultModel: "llama-3.3-70b-versatile",
+        matchingModel: "llama-3.3-70b-versatile",
+        timeoutMs: 5000,
+        maxRetries: 2,
+        providers: [
+          {
+            id: "groq",
+            label: "Groq",
+            baseUrl: "https://api.groq.com/openai/v1",
+            apiKey: "groq-key",
+            model: "llama-3.3-70b-versatile",
+          },
+          {
+            id: "gemini",
+            label: "Google Gemini",
+            baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+            apiKey: "gemini-key",
+            model: "gemini-2.5-flash",
+          },
+        ],
+      },
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.groq.com/openai/v1/chat/completions");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+    expect(res.providerId).toBe("gemini");
+    expect(res.model).toBe("gemini-2.5-flash");
+  });
+
+  it("aggregates errors when all failover providers fail", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Rate limit", { status: 429 }))
+      .mockResolvedValueOnce(new Response("Unauthorized", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      callChatCompletion([{ role: "user", content: "ping" }], {
+        config: {
+          configured: true,
+          baseUrl: "https://api.groq.com/openai/v1",
+          apiKey: "groq-key",
+          defaultModel: "llama-3.3-70b-versatile",
+          matchingModel: "llama-3.3-70b-versatile",
+          timeoutMs: 5000,
+          maxRetries: 0,
+          providers: [
+            { id: "groq", label: "Groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: "k1", model: "m1" },
+            { id: "cerebras", label: "Cerebras", baseUrl: "https://api.cerebras.ai/v1", apiKey: "k2", model: "m2" },
+          ],
+        },
+      }),
+    ).rejects.toThrow(/Groq.*Cerebras/);
+  });
 });
 
 describe("AI match schema & deterministic fallback", () => {

@@ -12,6 +12,17 @@ const envSchema = z.object({
   LLM_DEFAULT_MODEL: z.string().trim().default("auto"),
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(5).max(300).default(45),
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  LLM_PROVIDER_ORDER: z.string().trim().default("custom,groq,cerebras,gemini,openrouter,mistral"),
+  GROQ_API_KEY: z.string().trim().optional(),
+  GROQ_MODEL: z.string().trim().default("llama-3.3-70b-versatile"),
+  CEREBRAS_API_KEY: z.string().trim().optional(),
+  CEREBRAS_MODEL: z.string().trim().default("llama3.1-8b"),
+  GEMINI_API_KEY: z.string().trim().optional(),
+  GEMINI_MODEL: z.string().trim().default("gemini-2.5-flash"),
+  OPENROUTER_API_KEY: z.string().trim().optional(),
+  OPENROUTER_MODEL: z.string().trim().default("meta-llama/llama-3.3-70b-instruct:free"),
+  MISTRAL_API_KEY: z.string().trim().optional(),
+  MISTRAL_MODEL: z.string().trim().default("mistral-small-latest"),
 });
 
 export function getEnv() {

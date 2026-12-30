@@ -24,12 +24,15 @@ export default async function SettingsPage() {
   return <div className="stack profile-page">
     <header className="page-heading"><h1>Pengaturan</h1><p>Kelola akun, notifikasi, dan sesi Scoutly Anda.</p></header>
     <section className="panel form-section settings-section">
-      <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway (FreeLLMAPI / OpenAI-Compatible)</h2><p>Konfigurasi endpoint LLM untuk evaluasi kecocokan AI dan pemantauan latensi permintaan.</p></div></div>
+      <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway (Multi-Provider Failover)</h2><p>Konfigurasi provider LLM gratis/custom dengan failover otomatis saat rate limit (429) atau gangguan.</p></div></div>
       <GatewayStatusCard
         configured={llmConfig.configured}
-        providerUrl={sanitizeProviderUrl(llmConfig.baseUrl)}
-        defaultModel={llmConfig.defaultModel}
-        matchingModel={llmConfig.matchingModel}
+        providers={(llmConfig.providers ?? []).map((p) => ({
+          id: p.id,
+          label: p.label,
+          model: p.model,
+          url: sanitizeProviderUrl(p.baseUrl),
+        }))}
         recentRequests={llmRequests}
       />
     </section>

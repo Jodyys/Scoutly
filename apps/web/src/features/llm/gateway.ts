@@ -2,6 +2,15 @@ import { query } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { logEvent } from "@/lib/logger";
 
+export type LlmProviderTarget = {
+  id: string;
+  label: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  extraHeaders?: Record<string, string>;
+};
+
 export type LlmGatewayConfig = {
   configured: boolean;
   baseUrl: string;
@@ -10,6 +19,7 @@ export type LlmGatewayConfig = {
   matchingModel: string;
   timeoutMs: number;
   maxRetries: number;
+  providers?: LlmProviderTarget[];
 };
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
@@ -17,6 +27,8 @@ export type ChatMessage = { role: "system" | "user" | "assistant"; content: stri
 export type ChatCompletionResult = {
   content: string;
   model: string;
+  providerId: string;
+  providerUrl: string;
   latencyMs: number;
   promptTokens: number | null;
   completionTokens: number | null;
@@ -27,15 +39,90 @@ export function getLlmGatewayConfig(): LlmGatewayConfig {
   const baseUrl = (env.LLM_BASE_URL ?? "").trim().replace(/\/+$/, "");
   const apiKey = (env.LLM_API_KEY ?? "").trim();
   const defaultModel = env.LLM_DEFAULT_MODEL || "auto";
-  const matchingModel = (process.env.LLM_MATCHING_MODEL?.trim() || defaultModel);
+  const matchingModel = process.env.LLM_MATCHING_MODEL?.trim() || defaultModel;
+
+  const available = new Map<string, LlmProviderTarget>();
+  if (baseUrl) {
+    available.set("custom", {
+      id: "custom",
+      label: "Custom Gateway",
+      baseUrl,
+      apiKey,
+      model: matchingModel,
+    });
+  }
+  if (env.GROQ_API_KEY) {
+    available.set("groq", {
+      id: "groq",
+      label: "Groq",
+      baseUrl: "https://api.groq.com/openai/v1",
+      apiKey: env.GROQ_API_KEY,
+      model: env.GROQ_MODEL,
+    });
+  }
+  if (env.CEREBRAS_API_KEY) {
+    available.set("cerebras", {
+      id: "cerebras",
+      label: "Cerebras",
+      baseUrl: "https://api.cerebras.ai/v1",
+      apiKey: env.CEREBRAS_API_KEY,
+      model: env.CEREBRAS_MODEL,
+    });
+  }
+  if (env.GEMINI_API_KEY) {
+    available.set("gemini", {
+      id: "gemini",
+      label: "Google Gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      apiKey: env.GEMINI_API_KEY,
+      model: env.GEMINI_MODEL,
+    });
+  }
+  if (env.OPENROUTER_API_KEY) {
+    available.set("openrouter", {
+      id: "openrouter",
+      label: "OpenRouter",
+      baseUrl: "https://openrouter.ai/api/v1",
+      apiKey: env.OPENROUTER_API_KEY,
+      model: env.OPENROUTER_MODEL,
+      extraHeaders: { "X-Title": "Scoutly" },
+    });
+  }
+  if (env.MISTRAL_API_KEY) {
+    available.set("mistral", {
+      id: "mistral",
+      label: "Mistral",
+      baseUrl: "https://api.mistral.ai/v1",
+      apiKey: env.MISTRAL_API_KEY,
+      model: env.MISTRAL_MODEL,
+    });
+  }
+
+  const order = env.LLM_PROVIDER_ORDER.split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const providers: LlmProviderTarget[] = [];
+  for (const key of order) {
+    const target = available.get(key);
+    if (target) {
+      providers.push(target);
+      available.delete(key);
+    }
+  }
+  for (const remaining of available.values()) {
+    providers.push(remaining);
+  }
+
+  const primary = providers[0];
   return {
-    configured: Boolean(baseUrl),
-    baseUrl,
-    apiKey,
-    defaultModel,
-    matchingModel,
+    configured: providers.length > 0,
+    baseUrl: primary?.baseUrl ?? "",
+    apiKey: primary?.apiKey ?? "",
+    defaultModel: primary?.model ?? defaultModel,
+    matchingModel: primary?.model ?? matchingModel,
     timeoutMs: env.LLM_TIMEOUT_SECONDS * 1000,
     maxRetries: env.LLM_MAX_RETRIES,
+    providers,
   };
 }
 
@@ -95,47 +182,50 @@ export async function recordLlmRequest(entry: {
   ).catch(() => {});
 }
 
-export async function callChatCompletion(
+function buildChatEndpoint(baseUrl: string): string {
+  const clean = baseUrl.trim().replace(/\/+$/, "");
+  if (clean.endsWith("/chat/completions")) return clean;
+  if (clean.endsWith("/v1") || clean.endsWith("/openai")) return `${clean}/chat/completions`;
+  return `${clean}/v1/chat/completions`;
+}
+
+async function callSingleProvider(
+  target: LlmProviderTarget,
   messages: ChatMessage[],
-  options: { model?: string; temperature?: number; maxTokens?: number; config?: LlmGatewayConfig } = {},
+  options: { temperature: number; maxTokens: number; timeoutMs: number; maxRetries: number; hasFallback: boolean },
 ): Promise<ChatCompletionResult> {
-  const cfg = options.config ?? getLlmGatewayConfig();
-  if (!cfg.configured) {
-    throw new Error("LLM_BASE_URL belum dikonfigurasi.");
-  }
-
-  const endpoint = cfg.baseUrl.endsWith("/chat/completions")
-    ? cfg.baseUrl
-    : cfg.baseUrl.endsWith("/v1")
-      ? `${cfg.baseUrl}/chat/completions`
-      : `${cfg.baseUrl}/v1/chat/completions`;
-
-  const model = options.model || cfg.defaultModel;
+  const endpoint = buildChatEndpoint(target.baseUrl);
   const started = Date.now();
-  let lastError: Error = new Error("Permintaan LLM gagal.");
+  let lastError: Error = new Error(`Permintaan ke ${target.label} gagal.`);
 
-  for (let attempt = 0; attempt <= cfg.maxRetries; attempt++) {
+  for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs);
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
-          ...(cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}` } : {}),
+          ...(target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}),
+          ...(target.extraHeaders ?? {}),
         },
         body: JSON.stringify({
-          model,
+          model: target.model,
           messages,
-          temperature: options.temperature ?? 0.2,
-          max_tokens: options.maxTokens ?? 700,
+          temperature: options.temperature,
+          max_tokens: options.maxTokens,
         }),
       });
 
+      // On rate limit (429), failover immediately if another provider is available.
+      if (res.status === 429 && options.hasFallback) {
+        throw new Error(`${target.label} rate limit (HTTP 429)`);
+      }
+
       if (res.status === 429 || res.status >= 500) {
-        lastError = new Error(`LLM gateway HTTP ${res.status}`);
-        if (attempt < cfg.maxRetries) {
+        lastError = new Error(`${target.label} HTTP ${res.status}`);
+        if (attempt < options.maxRetries) {
           await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
           continue;
         }
@@ -143,8 +233,8 @@ export async function callChatCompletion(
       }
 
       if (!res.ok) {
-        const body = (await res.text()).slice(0, 240);
-        throw new Error(`LLM gateway HTTP ${res.status}: ${body || res.statusText}`);
+        const body = (await res.text()).slice(0, 200);
+        throw new Error(`${target.label} HTTP ${res.status}: ${body || res.statusText}`);
       }
 
       const data = (await res.json()) as {
@@ -153,18 +243,24 @@ export async function callChatCompletion(
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const content = data.choices?.[0]?.message?.content?.trim();
-      if (!content) throw new Error("LLM mengembalikan respons kosong.");
+      if (!content) throw new Error(`${target.label} mengembalikan respons kosong.`);
 
       return {
         content,
-        model: data.model || model,
+        model: data.model || target.model,
+        providerId: target.id,
+        providerUrl: target.baseUrl,
         latencyMs: Date.now() - started,
         promptTokens: typeof data.usage?.prompt_tokens === "number" ? data.usage.prompt_tokens : null,
         completionTokens: typeof data.usage?.completion_tokens === "number" ? data.usage.completion_tokens : null,
       };
     } catch (error) {
-      lastError = error instanceof Error ? error : new Error("Permintaan LLM gagal.");
-      if (attempt < cfg.maxRetries && (lastError.name === "AbortError" || /HTTP (429|5\d\d)|fetch failed/i.test(lastError.message))) {
+      lastError = error instanceof Error ? error : new Error(`Permintaan ke ${target.label} gagal.`);
+      if (
+        attempt < options.maxRetries &&
+        !(options.hasFallback && /HTTP 429/i.test(lastError.message)) &&
+        (lastError.name === "AbortError" || /HTTP (429|5\d\d)|fetch failed/i.test(lastError.message))
+      ) {
         await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
         continue;
       }
@@ -175,4 +271,55 @@ export async function callChatCompletion(
   }
 
   throw lastError;
+}
+
+export async function callChatCompletion(
+  messages: ChatMessage[],
+  options: { model?: string; temperature?: number; maxTokens?: number; config?: LlmGatewayConfig } = {},
+): Promise<ChatCompletionResult> {
+  const cfg = options.config ?? getLlmGatewayConfig();
+  const targets: LlmProviderTarget[] =
+    cfg.providers && cfg.providers.length > 0
+      ? cfg.providers.map((p) => ({
+          ...p,
+          model: p.id === "custom" && options.model ? options.model : p.model,
+        }))
+      : cfg.configured && cfg.baseUrl
+        ? [
+            {
+              id: "custom",
+              label: "Custom Gateway",
+              baseUrl: cfg.baseUrl,
+              apiKey: cfg.apiKey,
+              model: options.model || cfg.defaultModel,
+            },
+          ]
+        : [];
+
+  if (targets.length === 0) {
+    throw new Error("Belum ada provider LLM yang dikonfigurasi.");
+  }
+
+  const failures: string[] = [];
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i];
+    const hasFallback = i < targets.length - 1;
+    try {
+      return await callSingleProvider(target, messages, {
+        temperature: options.temperature ?? 0.2,
+        maxTokens: options.maxTokens ?? 700,
+        timeoutMs: cfg.timeoutMs,
+        maxRetries: cfg.maxRetries,
+        hasFallback,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : `${target.label} gagal`;
+      failures.push(msg);
+      if (hasFallback) {
+        logEvent("warn", "llm_failover", { failedProvider: target.id, nextProvider: targets[i + 1].id, error: msg });
+      }
+    }
+  }
+
+  throw new Error(failures.length === 1 ? failures[0] : `Semua provider LLM gagal: ${failures.join(" | ")}`);
 }
