@@ -5,6 +5,20 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { telegramDestination } from "./notifications";
+import { sendTelegramMessage } from "./bot";
+
+export async function sendTelegramTestAction() {
+  const session = await getSessionUser();
+  if (!session) return { error: "Sesi berakhir. Masuk kembali ke Scoutly." };
+  const dest = telegramDestination(session.user);
+  if (!dest) return { error: "Bot Telegram belum dikonfigurasi untuk akun ini." };
+  const ok = await sendTelegramMessage(
+    dest.chatId,
+    "Tes koneksi Scoutly Bot berhasil! Kirim /help untuk melihat daftar perintah dua arah.",
+    { token: dest.token },
+  );
+  return ok ? { success: true } : { error: "Gagal mengirim pesan tes ke Telegram. Periksa token dan chat ID." };
+}
 
 export async function saveTelegramPreferences(form: FormData) {
   const session = await getSessionUser();
