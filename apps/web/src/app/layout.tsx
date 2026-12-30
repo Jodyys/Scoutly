@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "AutoApply", template: "%s | AutoApply" },
-  description: "Ruang kerja untuk pencarian kerja Anda.",
+  title: { default: "Scoutly", template: "%s | Scoutly" },
+  description: "Asisten pencarian kerja, evaluasi kecocokan AI, dan persiapan lamaran pribadi Anda.",
   icons: { icon: "/icon.svg" },
 };
 

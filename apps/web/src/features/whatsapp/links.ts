@@ -11,6 +11,6 @@ export function normalizeWhatsAppNumber(value: string) {
 export function followupWhatsAppLink(phone: string, title: string | null, company: string | null, date: string) {
   const url = new URL(`https://wa.me/${phone}`);
   const position = [jobTitle(title), company].filter(Boolean).join(" · ");
-  url.searchParams.set("text", `Pengingat follow-up AutoApply\n${position}\nTanggal follow-up ${formatJobDate(date)}.`);
+  url.searchParams.set("text", `Pengingat follow-up Scoutly\n${position}\nTanggal follow-up ${formatJobDate(date)}.`);
   return url.href;
 }
