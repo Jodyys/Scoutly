@@ -1,12 +1,13 @@
 "use client";
 
-import { BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Settings, SlidersHorizontal, UserRound } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const pages = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/lowongan", label: "Job Pipeline", icon: BriefcaseBusiness },
+  { href: "/sumber", label: "Sources", icon: Radar },
   { href: "/lamaran", label: "Applications", icon: ClipboardList },
   { href: "/profil", label: "CV & Profile", icon: UserRound },
   { href: "/cv", label: "CV Manager", icon: FileText },

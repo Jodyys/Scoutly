@@ -31,6 +31,7 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:-scoutly}:${POSTGRES_PASSWORD:-scoutly_dev_password}@postgres:5432/${POSTGRES_DB:-scoutly}
       STORAGE_DIR: /data/documents
+      SCOUTLY_CRON_SECRET: ${SCOUTLY_CRON_SECRET:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       TELEGRAM_ACCOUNT_EMAIL: ${TELEGRAM_ACCOUNT_EMAIL:-}

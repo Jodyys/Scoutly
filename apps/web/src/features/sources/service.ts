@@ -1,0 +1,205 @@
+import type { SessionUser } from "@/lib/auth";
+import { pgErrorCode, query } from "@/lib/db";
+import { logEvent } from "@/lib/logger";
+import { notifyNewJob } from "@/features/telegram/notifications";
+import { CollectorRateLimitError, fetchSourceJobs, type CollectedJob } from "./collectors";
+import type { CollectorEventRow, JobSourceRow } from "./schema";
+
+export type ScanSummary = {
+  sourceId: string;
+  sourceName: string;
+  status: "ok" | "error" | "rate_limited";
+  fetched: number;
+  inserted: number;
+  duplicates: number;
+  error?: string;
+};
+
+export async function listJobSources(userId: string): Promise<JobSourceRow[]> {
+  const { rows } = await query<JobSourceRow>(
+    `select s.*, count(j.id)::int as job_count
+     from public.job_sources s
+     left join public.jobs j on j.source_id = s.id and j.user_id = s.user_id
+     where s.user_id = $1
+     group by s.id
+     order by s.enabled desc, s.created_at desc`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function listCollectorEvents(userId: string, limit = 15): Promise<CollectorEventRow[]> {
+  const { rows } = await query<CollectorEventRow>(
+    `select id, level, event_type, message, metadata, created_at
+     from public.system_events
+     where user_id = $1 and source = 'collector'
+     order by created_at desc
+     limit $2`,
+    [userId, limit],
+  );
+  return rows;
+}
+
+async function recordCollectorEvent(
+  userId: string,
+  level: "info" | "warn" | "error",
+  eventType: string,
+  message: string,
+  metadata: Record<string, unknown>,
+) {
+  logEvent(level, eventType, { userId, ...metadata });
+  await query(
+    `insert into public.system_events (user_id, level, source, event_type, message, metadata)
+     values ($1, $2, 'collector', $3, $4, $5::jsonb)`,
+    [userId, level, eventType, message, JSON.stringify(metadata)],
+  ).catch(() => {});
+}
+
+async function upsertCollectedJob(
+  user: SessionUser,
+  sourceId: string,
+  job: CollectedJob,
+): Promise<"inserted" | "duplicate"> {
+  // 1. Check existing by external ID, URL, or normalized (company, title, location)
+  const existing = await query<{ id: string }>(
+    `select id from public.jobs
+     where user_id = $1 and (
+       ($2::uuid is not null and $3::text is not null and source_id = $2 and source_job_id = $3)
+       or ($4::text is not null and source_url = $4)
+       or (
+         $5::text is not null and $6::text is not null
+         and lower(btrim(regexp_replace(coalesce(company, ''), '[[:space:]]+', ' ', 'g'))) = lower(btrim(regexp_replace($5, '[[:space:]]+', ' ', 'g')))
+         and lower(btrim(regexp_replace(coalesce(title, ''), '[[:space:]]+', ' ', 'g'))) = lower(btrim(regexp_replace($6, '[[:space:]]+', ' ', 'g')))
+         and lower(btrim(regexp_replace(coalesce(location, ''), '[[:space:]]+', ' ', 'g'))) = lower(btrim(regexp_replace(coalesce($7, ''), '[[:space:]]+', ' ', 'g')))
+       )
+     )
+     limit 1`,
+    [user.id, sourceId, job.source_job_id, job.source_url, job.company, job.title, job.location],
+  );
+
+  if (existing.rows[0]) {
+    await query(
+      `update public.jobs set last_seen_at = now() where id = $1 and user_id = $2`,
+      [existing.rows[0].id, user.id],
+    );
+    return "duplicate";
+  }
+
+  try {
+    await query(
+      `insert into public.jobs (
+        user_id, source_id, source_job_id, title, company, location, source_name, source_url,
+        description, skills, employment_type, work_mode, salary_min, salary_max, salary_currency,
+        experience_requirement, date_posted, is_saved
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,false)`,
+      [
+        user.id, sourceId, job.source_job_id, job.title, job.company, job.location, job.source_name,
+        job.source_url, job.description, job.skills, job.employment_type, job.work_mode,
+        job.salary_min, job.salary_max, job.salary_currency, job.experience_requirement, job.date_posted,
+      ],
+    );
+    return "inserted";
+  } catch (error) {
+    if (pgErrorCode(error) === "23505") return "duplicate";
+    throw error;
+  }
+}
+
+export async function runSourceScan(user: SessionUser, source: JobSourceRow): Promise<ScanSummary> {
+  if (source.kind === "manual") {
+    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: 0, inserted: 0, duplicates: 0 };
+  }
+
+  try {
+    const collected = await fetchSourceJobs(source);
+    let inserted = 0;
+    let duplicates = 0;
+    let notified = 0;
+
+    for (const job of collected) {
+      const outcome = await upsertCollectedJob(user, source.id, job);
+      if (outcome === "inserted") {
+        inserted++;
+        if (notified < 5) {
+          await notifyNewJob(user, {
+            title: job.title,
+            company: job.company,
+            location: job.location,
+            source_name: job.source_name,
+            source_url: job.source_url,
+            description: job.description,
+            employment_type: job.employment_type,
+            work_mode: job.work_mode,
+            salary_min: job.salary_min,
+            salary_max: job.salary_max,
+            experience_requirement: job.experience_requirement,
+            date_posted: job.date_posted,
+            date_found: new Date().toISOString().slice(0, 10),
+            notes: null,
+          }).catch(() => {});
+          notified++;
+        }
+      } else {
+        duplicates++;
+      }
+    }
+
+    await query(
+      `update public.job_sources
+       set last_scanned_at = now(), last_status = 'ok', last_error = null
+       where id = $1 and user_id = $2`,
+      [source.id, user.id],
+    );
+
+    await recordCollectorEvent(
+      user.id,
+      "info",
+      "source_scan_ok",
+      `${source.name}: ${inserted} lowongan baru, ${duplicates} duplikat (${collected.length} dipindai).`,
+      { sourceId: source.id, fetched: collected.length, inserted, duplicates },
+    );
+
+    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: collected.length, inserted, duplicates };
+  } catch (error) {
+    const isRateLimited = error instanceof CollectorRateLimitError;
+    const status = isRateLimited ? "rate_limited" : "error";
+    const errMsg = (error instanceof Error ? error.message : "Gagal memindai sumber.").slice(0, 500);
+
+    await query(
+      `update public.job_sources
+       set last_scanned_at = now(), last_status = $1, last_error = $2
+       where id = $3 and user_id = $4`,
+      [status, errMsg, source.id, user.id],
+    ).catch(() => {});
+
+    await recordCollectorEvent(
+      user.id,
+      isRateLimited ? "warn" : "error",
+      "source_scan_failed",
+      `${source.name}: ${errMsg}`,
+      { sourceId: source.id, status },
+    );
+
+    return { sourceId: source.id, sourceName: source.name, status, fetched: 0, inserted: 0, duplicates: 0, error: errMsg };
+  }
+}
+
+export async function runDueScansForAllUsers(): Promise<ScanSummary[]> {
+  const { rows } = await query<JobSourceRow & { user_email: string; email_verified_at: string | null }>(
+    `select s.*, u.email as user_email, u.email_verified_at
+     from public.job_sources s
+     join public.users u on u.id = s.user_id
+     where s.enabled = true
+       and s.kind in ('rss', 'api')
+       and (s.last_scanned_at is null or s.last_scanned_at <= now() - (s.scan_interval_minutes * interval '1 minute'))
+     order by s.last_scanned_at asc nulls first
+     limit 20`,
+  );
+
+  const results: ScanSummary[] = [];
+  for (const row of rows) {
+    const user: SessionUser = { id: row.user_id, email: row.user_email, email_verified_at: row.email_verified_at };
+    results.push(await runSourceScan(user, row));
+  }
+  return results;
+}
