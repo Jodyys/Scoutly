@@ -8,8 +8,8 @@ import {
   parseJsonFeed,
   parseRssOrAtom,
   stripHtml,
-} from "./collectors";
-import { createSourceSchema, isSafeExternalUrl } from "./schema";
+} from "@/features/sources/collectors";
+import { createSourceSchema, isSafeExternalUrl } from "@/features/sources/schema";
 
 describe("sources SSRF & schema validation", () => {
   it("blocks localhost, private IPs, and credentials in URLs", () => {
