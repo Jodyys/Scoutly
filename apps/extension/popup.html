@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AutoApply</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <header><span class="brand-mark" aria-hidden="true">A</span><div><h1>AutoApply</h1><p>Lowongan dan autofill</p></div></header>
+    <main>
+      <section class="tab-card" aria-label="Tab aktif">
+        <p class="label">Tab aktif</p><p class="domain" id="domain">—</p>
+        <div class="actions" id="demo-actions" hidden>
+          <button type="button" id="read">Baca tab aktif</button>
+          <button type="button" id="scan" class="secondary">Periksa form autofill</button>
+        </div>
+        <a href="http://localhost:3000/demo-lowongan.html" id="open-demo" class="demo-button" target="_blank" rel="noreferrer" hidden>Buka demo AutoApply</a>
+      </section>
+      <p id="status" class="status" role="status">Memeriksa tab aktif…</p>
+      <form id="autofill-preview" hidden>
+        <h2>Pratinjau autofill</h2><p class="hint">Tinjau nilai dan pilih kolom yang ingin diisi.</p>
+        <div class="fill-fields" id="fill-fields"></div>
+        <button id="fill" type="submit">Isi form yang dipilih</button>
+      </form>
+      <button id="undo-fill" type="button" class="secondary" hidden>Bersihkan kolom yang diisi</button>
+      <form id="preview" hidden>
+        <h2>Pratinjau lowongan</h2>
+        <p class="hint">Periksa detail, lalu simpan ke Job Inbox.</p>
+        <div class="field"><label for="title">Judul</label><input id="title" name="title" maxlength="160" required /></div>
+        <div class="field"><label for="company">Perusahaan</label><input id="company" name="company" maxlength="160" /></div>
+        <div class="field"><label for="location">Lokasi</label><input id="location" name="location" maxlength="140" /></div>
+        <div class="field"><label for="description">Deskripsi</label><textarea id="description" name="description" maxlength="4000" rows="4"></textarea></div>
+        <p class="hint">Sumber <span id="source"></span></p>
+        <div class="actions"><button id="save" type="submit">Simpan ke Job Inbox</button><button id="clear" type="button" class="secondary">Bersihkan</button></div>
+      </form>
+      <a id="account" href="http://localhost:3000/login" target="_blank" rel="noreferrer" hidden>Masuk ke AutoApply</a>
+      <a id="saved-job" target="_blank" rel="noreferrer" hidden>Lihat lowongan tersimpan</a>
+    </main>
+  </body>
+</html>

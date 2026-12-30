@@ -1,0 +1,19 @@
+{
+  "name": "autoapply",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/web", "apps/extension"],
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "dev": "npm run dev -w @autoapply/web",
+    "start": "npm run start -w @autoapply/web",
+    "lint": "npm run lint -w @autoapply/web",
+    "typecheck": "npm run typecheck -w @autoapply/web",
+    "test": "npm run test -w @autoapply/web",
+    "test:e2e": "npm run test:e2e -w @autoapply/web",
+    "build": "npm run build -w @autoapply/web",
+    "build:extension": "npm run build -w @autoapply/extension",
+    "typecheck:extension": "npm run typecheck -w @autoapply/extension",
+    "lint:extension": "npm run lint -w @autoapply/extension"
+  }
+}
