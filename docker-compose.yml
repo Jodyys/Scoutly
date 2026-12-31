@@ -52,6 +52,31 @@ services:
       timeout: 5s
       retries: 5
 
+  scheduler:
+    image: alpine:3.21
+    container_name: scoutly-scheduler
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      SCOUTLY_CRON_SECRET: ${SCOUTLY_CRON_SECRET:-}
+      SCAN_TICK_SECONDS: ${SCAN_TICK_SECONDS:-900}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        echo "Scoutly scheduler started (tick=$${SCAN_TICK_SECONDS:-900}s)"
+        while true; do
+          if [ -n "$$SCOUTLY_CRON_SECRET" ]; then
+            wget -qO- --header="Authorization: Bearer $$SCOUTLY_CRON_SECRET" --post-data="" http://web:3000/api/sources/scan || true
+            echo ""
+          else
+            echo "SCOUTLY_CRON_SECRET not set; skipping scheduled scan"
+          fi
+          sleep "$${SCAN_TICK_SECONDS:-900}"
+        done
+
 volumes:
   scoutly_pgdata:
   scoutly_documents:

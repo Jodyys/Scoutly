@@ -7,5 +7,5 @@ export function proxy(_request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/daftar", "/verifikasi", "/lupa-password", "/reset-password", "/dashboard/:path*", "/onboarding/:path*", "/profil/:path*", "/cv/:path*", "/lowongan/:path*", "/lamaran/:path*", "/preferensi/:path*", "/pengaturan/:path*"],
+  matcher: ["/login", "/daftar", "/verifikasi", "/lupa-password", "/reset-password", "/dashboard/:path*", "/onboarding/:path*", "/profil/:path*", "/cv/:path*", "/lowongan/:path*", "/sumber/:path*", "/lamaran/:path*", "/preferensi/:path*", "/logs/:path*", "/pengaturan/:path*"],
 };
