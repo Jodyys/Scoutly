@@ -165,11 +165,11 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
         </div>
       </section>
 
-      <section className="panel form-section">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+      <section className="panel form-section stack">
+        <div className="section-bar">
           <div>
-            <h2 style={{ margin: 0 }}>Daftar Sumber Aktif ({sources.length})</h2>
-            <p style={{ margin: "4px 0 0", opacity: 0.75, fontSize: "0.875rem" }}>Pantau status collector, kebijakan lamaran, dan hasil deduplikasi.</p>
+            <h2>Daftar Sumber Aktif ({sources.length})</h2>
+            <p className="field-hint">Pantau status collector, kebijakan lamaran, dan hasil deduplikasi.</p>
           </div>
           <Button type="button" disabled={pending || sources.filter((s) => s.enabled && s.kind !== "manual").length === 0} onClick={handleScanAll}>
             <RefreshCw size={15} /> {busyId === "scan-all" ? "Memindai semua…" : "Pindai Semua Aktif"}
@@ -181,32 +181,36 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
         ) : (
           <div className="stack">
             {sources.map((src) => (
-              <div key={src.id} className="panel" style={{ padding: "14px 16px", display: "grid", gap: "8px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
-                  <div style={{ display: "grid", gap: "4px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <div key={src.id} className="panel source-card">
+                <div className="source-card-header">
+                  <div className="source-card-meta">
+                    <div className="source-card-badges">
                       <strong>{src.name}</strong>
                       <span className="badge">{src.kind.toUpperCase()}</span>
                       <span className="badge">{src.policy}</span>
                       <span className="badge">{src.enabled ? "Aktif" : "Dijeda"}</span>
-                      {src.last_status && <span className="badge">Status: {src.last_status}</span>}
+                      {src.last_status && (
+                        <span className={`badge ${src.last_status === "ok" ? "badge-ok" : "badge-err"}`}>
+                          Status: {src.last_status}
+                        </span>
+                      )}
                     </div>
-                    {src.base_url && <code style={{ fontSize: "0.78rem", opacity: 0.75, wordBreak: "break-all" }}>{src.base_url}</code>}
-                    <p style={{ margin: 0, fontSize: "0.82rem", opacity: 0.75 }}>
+                    {src.base_url && <code className="source-url" title={src.base_url}>{src.base_url}</code>}
+                    <p className="field-hint">
                       {src.job_count ?? 0} lowongan tersimpan · Interval {src.scan_interval_minutes} mnt · Terakhir: {formatDateTime(src.last_scanned_at)}
                     </p>
-                    {src.last_error && <p style={{ margin: 0, fontSize: "0.82rem", color: "#ef4444" }}>Error terakhir: {src.last_error}</p>}
+                    {src.last_error && <p className="field-error">Error terakhir: {src.last_error}</p>}
                   </div>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <div className="source-card-actions">
                     {src.kind !== "manual" && (
-                      <Button type="button" disabled={pending} onClick={() => handleScanOne(src)}>
+                      <Button type="button" size="small" disabled={pending} onClick={() => handleScanOne(src)}>
                         <Play size={14} /> {busyId === src.id ? "Memindai…" : "Pindai"}
                       </Button>
                     )}
-                    <Button type="button" variant="outline" disabled={pending} onClick={() => handleToggle(src)}>
+                    <Button type="button" size="small" variant="outline" disabled={pending} onClick={() => handleToggle(src)}>
                       <Power size={14} /> {src.enabled ? "Jeda" : "Aktifkan"}
                     </Button>
-                    <Button type="button" variant="ghost" disabled={pending} onClick={() => handleDelete(src)} aria-label={`Hapus ${src.name}`}>
+                    <Button type="button" size="small" variant="ghost" disabled={pending} onClick={() => handleDelete(src)} aria-label={`Hapus ${src.name}`}>
                       <Trash2 size={14} />
                     </Button>
                   </div>

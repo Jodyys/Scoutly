@@ -28,16 +28,33 @@ function matchesTerm(haystack: string, term: string): boolean {
   return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(haystack);
 }
 
+const GENERIC_ROLE_WORDS = new Set(["engineer", "developer", "specialist", "manager", "analyst", "senior", "junior", "lead", "staff", "intern"]);
+
+function expandSkillTerms(skills: string[]): string[] {
+  const out = new Set<string>();
+  for (const raw of skills) {
+    const clean = raw.trim();
+    if (clean.length >= 2) out.add(clean);
+    for (const part of clean.split(/\s+/)) {
+      if (part.length >= 3 && !GENERIC_ROLE_WORDS.has(part.toLowerCase())) {
+        out.add(part);
+      }
+    }
+  }
+  return Array.from(out);
+}
+
 export function isJobRelevantToCandidate(
   job: Pick<CollectedJob, "title" | "description" | "skills">,
   terms: CandidateRelevanceTerms,
 ): boolean {
   const keywords = terms.keywords.map((k) => k.trim()).filter((k) => k.length >= 2);
-  const skills = terms.skills.map((s) => s.trim()).filter((s) => s.length >= 2);
+  const skills = expandSkillTerms(terms.skills);
   if (keywords.length === 0 && skills.length === 0) return true;
 
   const titleText = (job.title ?? "").toLowerCase();
-  const fullText = `${job.title ?? ""} ${(job.skills ?? []).join(" ")} ${job.description ?? ""}`.toLowerCase();
+  const descText = (job.description ?? "").toLowerCase();
+  const fullText = `${titleText} ${(job.skills ?? []).join(" ")} ${descText}`.toLowerCase();
 
   // 1. Any explicit preference keyword in title or body
   if (keywords.some((kw) => matchesTerm(fullText, kw))) return true;
@@ -45,12 +62,13 @@ export function isJobRelevantToCandidate(
   // 2. Any candidate skill directly in job title
   if (skills.some((sk) => matchesTerm(titleText, sk))) return true;
 
-  // 3. At least 2 candidate skills in job tags/description
+  // 3. Short snippet feeds (e.g., Jooble < 400 chars) only need 1 skill hit; full JDs need 2
+  const requiredHits = descText.length < 400 ? 1 : 2;
   let skillHits = 0;
   for (const sk of skills) {
     if (matchesTerm(fullText, sk)) {
       skillHits++;
-      if (skillHits >= 2) return true;
+      if (skillHits >= requiredHits) return true;
     }
   }
 

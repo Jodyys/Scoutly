@@ -47,10 +47,10 @@ export const SOURCE_PRESETS = [
     id: "jsearch-indonesia",
     name: "JSearch · Tech Indonesia (LinkedIn/JobStreet)",
     kind: "api" as const,
-    base_url: "https://jsearch.p.rapidapi.com/search?query=software%20engineer%20devops%20indonesia&country=id&num_pages=1",
+    base_url: "https://jsearch.p.rapidapi.com/search-v2?query=devops%20engineer%20indonesia&country=id&num_pages=1",
     policy: "MANUAL_ONLY" as const,
-    scan_interval_minutes: 360,
-    description: "Agregator resmi RapidAPI JSearch (indeks LinkedIn, JobStreet, Indeed, Glassdoor Indonesia). Butuh JSEARCH_RAPIDAPI_KEY di .env.",
+    scan_interval_minutes: 720,
+    description: "Agregator resmi RapidAPI JSearch v5 (indeks LinkedIn, JobStreet, Indeed, Glassdoor Indonesia). Butuh JSEARCH_RAPIDAPI_KEY di .env.",
   },
   {
     id: "jooble-indonesia",

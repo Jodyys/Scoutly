@@ -226,7 +226,10 @@ export function parseJsonFeed(payload: unknown, sourceName: string): CollectedJo
     rawList = payload.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"));
   } else if (payload && typeof payload === "object") {
     const obj = payload as Record<string, unknown>;
-    const candidate = obj.jobs ?? obj.data ?? obj.items ?? obj.results;
+    const nestedData = obj.data && typeof obj.data === "object" && !Array.isArray(obj.data)
+      ? (obj.data as Record<string, unknown>).jobs
+      : null;
+    const candidate = obj.jobs ?? nestedData ?? obj.data ?? obj.items ?? obj.results;
     if (Array.isArray(candidate)) {
       rawList = candidate.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"));
     }
