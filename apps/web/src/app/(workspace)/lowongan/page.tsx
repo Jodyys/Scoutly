@@ -22,15 +22,28 @@ export default async function JobInboxPage({ searchParams }: { searchParams: Pro
   const filtered = Boolean(filters.q || filters.lokasi || filters.mode || filters.tipe || filters.pengalaman || filters.gajiMin || filters.gajiMax);
 
   return <div className="stack job-page">
-    <header className="page-heading job-page-heading"><div><h1>Job Inbox</h1><p>Cari dan kelola lowongan yang sudah Anda catat.</p></div><AddJobLink /></header>
+    <header className="dash-header">
+      <div className="dash-header-copy">
+        <h1>Job Inbox</h1>
+        <p>Cari, filter, dan evaluasi kecocokan lowongan yang sudah Anda catat.</p>
+      </div>
+      <div className="dash-header-actions"><AddJobLink /></div>
+    </header>
     {query.hasil === "dihapus" && <Notice tone="success">Lowongan dihapus.</Notice>}
     <JobSearchFilters key={inboxHref(filters)} filters={filters} />
     {badSalary && <Notice tone="error">Gaji maksimum harus sama dengan atau di atas minimum.</Notice>}
     {result?.error && <div className="stack"><Notice tone="error">Daftar lowongan belum dapat dimuat.</Notice><RetryButton /></div>}
     {result && !result.error && <section className="stack" aria-label="Hasil pencarian">
       {result.jobs.length ? <>
-        <div className="job-result-count" role="status">{result.count.toLocaleString("id-ID")} lowongan</div>
-        {result.jobs.map((job) => <JobCard key={job.id} job={job} />)}
+        <div className="panel list-panel">
+          <div className="list-panel-bar">
+            <span className="job-result-count" role="status">{result.count.toLocaleString("id-ID")} lowongan</span>
+            {pages > 1 && <span className="job-result-count">Hal. {filters.halaman}/{pages}</span>}
+          </div>
+          <div className="list-panel-rows">
+            {result.jobs.map((job) => <JobCard key={job.id} job={job} />)}
+          </div>
+        </div>
         {pages > 1 && <nav className="job-pagination" aria-label="Halaman lowongan">
           {filters.halaman > 1 && <Link className={buttonVariants({ variant: "outline", size: "small" })} href={inboxHref({ ...filters, halaman: filters.halaman - 1 })}>Halaman sebelumnya</Link>}
           <span>Halaman {filters.halaman} dari {pages}</span>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardList, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -22,7 +22,15 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const filtered = Boolean(filters.q || filters.status || filters.dari || filters.sampai);
 
   return <div className="stack job-page">
-    <header className="page-heading job-page-heading"><div><h1>Tracker lamaran</h1><p>Pantau status lamaran, tanggal melamar, dan follow-up.</p></div><Link className={buttonVariants({ variant: "outline" })} href="/lowongan">Pilih lowongan dari inbox</Link></header>
+    <header className="dash-header">
+      <div className="dash-header-copy">
+        <h1>Tracker lamaran</h1>
+        <p>Pantau status lamaran, tanggal melamar, dan jadwal follow-up.</p>
+      </div>
+      <div className="dash-header-actions">
+        <Link className={buttonVariants({ variant: "outline", size: "small" })} href="/lowongan">Pilih lowongan dari inbox</Link>
+      </div>
+    </header>
     {query.hasil === "dihapus" && <Notice tone="success">Lamaran dihapus.</Notice>}
     <form action="/lamaran" className="panel form-section stack" key={trackerHref(filters)}>
       <div className="field-grid">
@@ -31,17 +39,33 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         <div className="field"><label htmlFor="application-from">Tanggal melamar dari</label><input id="application-from" type="date" name="dari" min="1900-01-01" max="2100-12-31" defaultValue={filters.dari} /></div>
         <div className="field"><label htmlFor="application-to">Tanggal melamar sampai</label><input id="application-to" type="date" name="sampai" min="1900-01-01" max="2100-12-31" defaultValue={filters.sampai} /></div>
       </div>
-      <div className="resume-actions"><Button type="submit" size="small"><Search size={16} /> Terapkan filter</Button><Link className={buttonVariants({ variant: "ghost", size: "small" })} href="/lamaran">Bersihkan filter</Link></div>
+      <div className="resume-actions"><Button type="submit" size="small"><Search size={15} /> Terapkan filter</Button><Link className={buttonVariants({ variant: "ghost", size: "small" })} href="/lamaran">Bersihkan filter</Link></div>
     </form>
     {invalidDate && <Notice tone="error">Tanggal sampai harus sama dengan atau setelah tanggal dari.</Notice>}
     {result?.error && <div className="stack"><Notice tone="error">Daftar lamaran belum dapat dimuat.</Notice><RetryButton /></div>}
     {result && !result.error && <section className="stack" aria-label="Daftar lamaran">
-      {result.rows.length ? <><span className="job-result-count" role="status">{result.count.toLocaleString("id-ID")} lamaran</span>
-        {result.rows.map((row) => <article className="panel job-card" key={row.id}>
-          <span className="section-icon"><ClipboardList size={19} aria-hidden="true" /></span>
-          <div className="job-card-body"><h2><Link href={`/lamaran/${row.id}`}>{jobTitle(row.title)}</Link></h2>{row.company && <p>{row.company}</p>}<div className="job-tags"><span>{statuses[row.status]}</span></div></div>
-          <div className="job-card-date">{row.applied_at && <span>Melamar {formatJobDate(row.applied_at)}</span>}{row.follow_up_at && <span>Follow-up {formatJobDate(row.follow_up_at)}</span>}</div>
-        </article>)}
+      {result.rows.length ? <>
+        <div className="panel list-panel">
+          <div className="list-panel-bar">
+            <span className="job-result-count" role="status">{result.count.toLocaleString("id-ID")} lamaran</span>
+            {pages > 1 && <span className="job-result-count">Hal. {filters.halaman}/{pages}</span>}
+          </div>
+          <div className="list-panel-rows">
+            {result.rows.map((row) => <article className="job-card" key={row.id}>
+              <div className="job-card-body">
+                <div className="tracker-row-title">
+                  <h2><Link href={`/lamaran/${row.id}`}>{jobTitle(row.title)}</Link></h2>
+                  <span className={`badge ${row.status === "offer" || row.status === "accepted" ? "badge-ok" : row.status === "rejected" ? "badge-err" : ""}`}>{statuses[row.status]}</span>
+                </div>
+                {row.company && <p>{row.company}</p>}
+              </div>
+              <div className="job-card-date">
+                {row.applied_at && <span>Melamar {formatJobDate(row.applied_at)}</span>}
+                {row.follow_up_at && <span>Follow-up {formatJobDate(row.follow_up_at)}</span>}
+              </div>
+            </article>)}
+          </div>
+        </div>
         {pages > 1 && <nav className="job-pagination" aria-label="Halaman lamaran">
           {filters.halaman > 1 && <Link className={buttonVariants({ variant: "outline", size: "small" })} href={trackerHref({ ...filters, halaman: filters.halaman - 1 })}>Halaman sebelumnya</Link>}
           <span>Halaman {filters.halaman} dari {pages}</span>

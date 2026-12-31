@@ -1,7 +1,8 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { LocaleToggle } from "@/components/locale-toggle";
-import { WorkspaceNav } from "@/components/workspace-nav";
+import { MobileBottomNav, WorkspaceHeaderTitle, WorkspaceNav } from "@/components/workspace-nav";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
 
@@ -12,17 +13,42 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const email = user.email ?? "";
   const avatar = email.slice(0, 1).toUpperCase() || "S";
 
-  return <div className="workspace-shell">
-    <aside className="workspace-sidebar"><Brand href="/dashboard" /><WorkspaceNav locale={locale} /></aside>
-    <div className="workspace-pane">
-      <header className="workspace-header">
-        <span className="workspace-label">{locale === "en" ? "Scoutly Workspace" : "Ruang Kerja Scoutly"}</span>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          <LocaleToggle locale={locale} />
-          <Link href="/pengaturan" className="account-link" aria-label={locale === "en" ? "Account settings" : "Pengaturan akun"}><span className="account-avatar" aria-hidden="true">{avatar}</span><span className="account-email">{email || "Scoutly"}</span></Link>
+  return (
+    <div className="workspace-shell">
+      <aside className="workspace-sidebar">
+        <div className="workspace-sidebar-top">
+          <Brand href="/dashboard" />
         </div>
-      </header>
-      <main className="workspace-main" id="utama">{children}</main>
+        <WorkspaceNav locale={locale} />
+        <div className="workspace-sidebar-footer">
+          <Link
+            href="/pengaturan"
+            className="account-link"
+            aria-label={locale === "en" ? "Account settings" : "Pengaturan akun"}
+          >
+            <span className="account-avatar" aria-hidden="true">{avatar}</span>
+            <span className="account-meta">
+              <span className="account-email">{email || "Scoutly"}</span>
+              <span className="account-sub">{locale === "en" ? "Account & Settings" : "Akun & Pengaturan"}</span>
+            </span>
+          </Link>
+        </div>
+      </aside>
+      <div className="workspace-pane">
+        <header className="workspace-header">
+          <WorkspaceHeaderTitle locale={locale} />
+          <div className="workspace-header-actions">
+            <Link href="/lowongan/tambah" className="button button-primary button-small">
+              <Plus size={14} aria-hidden="true" />
+              <span>{locale === "en" ? "Add Job" : "Tambah Lowongan"}</span>
+            </Link>
+            <LocaleToggle locale={locale} />
+          </div>
+        </header>
+        <main className="workspace-main" id="utama">{children}</main>
+      </div>
+      <MobileBottomNav locale={locale} />
     </div>
-  </div>;
+  );
 }
+

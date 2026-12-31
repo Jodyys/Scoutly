@@ -1,27 +1,119 @@
 "use client";
 
-import { Activity, BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
+import { Activity, BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Plus, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navLabels, type Locale } from "@/lib/i18n-shared";
 
-const pages = [
-  { href: "/dashboard", icon: LayoutDashboard },
-  { href: "/lowongan", icon: BriefcaseBusiness },
-  { href: "/sumber", icon: Radar },
-  { href: "/lamaran", icon: ClipboardList },
-  { href: "/profil", icon: UserRound },
-  { href: "/cv", icon: FileText },
-  { href: "/preferensi", icon: SlidersHorizontal },
-  { href: "/logs", icon: Activity },
-  { href: "/pengaturan", icon: Settings },
+const navGroups = [
+  {
+    id: "core",
+    label: { id: "Utama", en: "Workspace" },
+    items: [
+      { href: "/dashboard", icon: LayoutDashboard },
+      { href: "/lowongan", icon: BriefcaseBusiness },
+      { href: "/lamaran", icon: ClipboardList },
+    ],
+  },
+  {
+    id: "candidate",
+    label: { id: "Kandidat", en: "Candidate" },
+    items: [
+      { href: "/profil", icon: UserRound },
+      { href: "/cv", icon: FileText },
+      { href: "/preferensi", icon: SlidersHorizontal },
+    ],
+  },
+  {
+    id: "system",
+    label: { id: "Sistem", en: "System" },
+    items: [
+      { href: "/sumber", icon: Radar },
+      { href: "/logs", icon: Activity },
+      { href: "/pengaturan", icon: Settings },
+    ],
+  },
 ];
 
 export function WorkspaceNav({ locale = "id" }: { locale?: Locale }) {
   const pathname = usePathname();
   const labels = navLabels[locale];
-  return <nav className="workspace-nav" aria-label="Workspace navigation">{pages.map(({ href, icon: Icon }) => {
-    const isCurrent = pathname === href || pathname.startsWith(`${href}/`) || (href === "/profil" && pathname === "/onboarding");
-    return <Link key={href} href={href} aria-current={isCurrent ? "page" : undefined}><Icon size={19} aria-hidden="true" />{labels[href] ?? href}</Link>;
-  })}</nav>;
+  return (
+    <nav className="workspace-nav" aria-label="Workspace navigation">
+      {navGroups.map((group) => (
+        <div key={group.id} className="workspace-nav-group">
+          <span className="workspace-nav-group-label">{group.label[locale]}</span>
+          <div className="workspace-nav-items">
+            {group.items.map(({ href, icon: Icon }) => {
+              const isCurrent =
+                pathname === href ||
+                pathname.startsWith(`${href}/`) ||
+                (href === "/profil" && pathname === "/onboarding");
+              return (
+                <Link key={href} href={href} aria-current={isCurrent ? "page" : undefined}>
+                  <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{labels[href] ?? href}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
 }
+
+export function WorkspaceHeaderTitle({ locale = "id" }: { locale?: Locale }) {
+  const pathname = usePathname();
+  const labels = navLabels[locale];
+  const matched = navGroups
+    .flatMap((g) => g.items)
+    .find(
+      ({ href }) =>
+        pathname === href ||
+        pathname.startsWith(`${href}/`) ||
+        (href === "/profil" && pathname === "/onboarding"),
+    );
+  const title = matched ? labels[matched.href] : locale === "en" ? "Workspace" : "Ruang Kerja";
+  return (
+    <div className="workspace-breadcrumb">
+      <span className="workspace-breadcrumb-root">Scoutly</span>
+      <span className="workspace-breadcrumb-sep" aria-hidden="true">/</span>
+      <span className="workspace-breadcrumb-current">{title}</span>
+    </div>
+  );
+}
+
+export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
+  const pathname = usePathname();
+  const labels = navLabels[locale];
+  const isCurrent = (href: string) =>
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (href === "/profil" && pathname === "/onboarding");
+
+  return (
+    <nav className="mobile-bottom-nav" aria-label={locale === "en" ? "Mobile navigation" : "Navigasi mobile"}>
+      <Link href="/dashboard" aria-current={isCurrent("/dashboard") ? "page" : undefined}>
+        <LayoutDashboard size={20} strokeWidth={1.9} aria-hidden="true" />
+        <span>{locale === "en" ? "Home" : "Beranda"}</span>
+      </Link>
+      <Link href="/lowongan" aria-current={isCurrent("/lowongan") ? "page" : undefined}>
+        <BriefcaseBusiness size={20} strokeWidth={1.9} aria-hidden="true" />
+        <span>{labels["/lowongan"] ?? "Lowongan"}</span>
+      </Link>
+      <Link href="/lowongan/tambah" className="mobile-fab" aria-label={locale === "en" ? "Add Job" : "Tambah Lowongan"}>
+        <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+      </Link>
+      <Link href="/lamaran" aria-current={isCurrent("/lamaran") ? "page" : undefined}>
+        <ClipboardList size={20} strokeWidth={1.9} aria-hidden="true" />
+        <span>{labels["/lamaran"] ?? "Lamaran"}</span>
+      </Link>
+      <Link href="/profil" aria-current={isCurrent("/profil") ? "page" : undefined}>
+        <UserRound size={20} strokeWidth={1.9} aria-hidden="true" />
+        <span>{labels["/profil"] ?? "Profil"}</span>
+      </Link>
+    </nav>
+  );
+}
+
