@@ -10,6 +10,7 @@ import {
   stripHtml,
 } from "@/features/sources/collectors";
 import { createSourceSchema, isSafeExternalUrl } from "@/features/sources/schema";
+import { isJobRelevantToCandidate } from "@/features/sources/service";
 
 describe("sources SSRF & schema validation", () => {
   it("blocks localhost, private IPs, and credentials in URLs", () => {
@@ -220,5 +221,27 @@ describe("RSS / Atom & JSON feed parsers", () => {
     expect(jblJobs[0].company).toBe("PT Solusi Cloud");
     expect(jblJobs[0].location).toBe("Bandung, Indonesia");
     expect(jblJobs[0].skills).toEqual(expect.arrayContaining(["Docker", "AWS", "Python"]));
+  });
+
+  it("filters out irrelevant jobs using candidate skills and preference keywords", () => {
+    const terms = { keywords: ["DevOps", "Backend"], skills: ["Docker", "Kubernetes", "Linux", "AWS"] };
+    expect(
+      isJobRelevantToCandidate(
+        { title: "Strategic Account Manager", description: "Manage enterprise sales and merchant accounts.", skills: [] },
+        terms,
+      ),
+    ).toBe(false);
+    expect(
+      isJobRelevantToCandidate(
+        { title: "Site Reliability Engineer", description: "Operate Docker and Kubernetes infrastructure.", skills: ["Docker", "Kubernetes"] },
+        terms,
+      ),
+    ).toBe(true);
+    expect(
+      isJobRelevantToCandidate(
+        { title: "DevOps Engineer", description: "Build CI/CD pipelines.", skills: [] },
+        terms,
+      ),
+    ).toBe(true);
   });
 });

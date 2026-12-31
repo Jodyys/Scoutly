@@ -12,8 +12,67 @@ export type ScanSummary = {
   fetched: number;
   inserted: number;
   duplicates: number;
+  filtered?: number;
   error?: string;
 };
+
+export type CandidateRelevanceTerms = {
+  keywords: string[];
+  skills: string[];
+};
+
+function matchesTerm(haystack: string, term: string): boolean {
+  const clean = term.trim().toLowerCase();
+  if (clean.length < 2) return false;
+  const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(haystack);
+}
+
+export function isJobRelevantToCandidate(
+  job: Pick<CollectedJob, "title" | "description" | "skills">,
+  terms: CandidateRelevanceTerms,
+): boolean {
+  const keywords = terms.keywords.map((k) => k.trim()).filter((k) => k.length >= 2);
+  const skills = terms.skills.map((s) => s.trim()).filter((s) => s.length >= 2);
+  if (keywords.length === 0 && skills.length === 0) return true;
+
+  const titleText = (job.title ?? "").toLowerCase();
+  const fullText = `${job.title ?? ""} ${(job.skills ?? []).join(" ")} ${job.description ?? ""}`.toLowerCase();
+
+  // 1. Any explicit preference keyword in title or body
+  if (keywords.some((kw) => matchesTerm(fullText, kw))) return true;
+
+  // 2. Any candidate skill directly in job title
+  if (skills.some((sk) => matchesTerm(titleText, sk))) return true;
+
+  // 3. At least 2 candidate skills in job tags/description
+  let skillHits = 0;
+  for (const sk of skills) {
+    if (matchesTerm(fullText, sk)) {
+      skillHits++;
+      if (skillHits >= 2) return true;
+    }
+  }
+
+  return false;
+}
+
+async function loadCandidateRelevanceTerms(userId: string): Promise<CandidateRelevanceTerms> {
+  const [prefRes, skillsRes] = await Promise.all([
+    query<{ keywords: string[] | null }>(
+      `select keywords from public.job_preferences where user_id = $1 limit 1`,
+      [userId],
+    ).catch(() => ({ rows: [] as Array<{ keywords: string[] | null }> })),
+    query<{ name: string }>(
+      `select name from public.skills where user_id = $1 limit 60`,
+      [userId],
+    ).catch(() => ({ rows: [] as Array<{ name: string }> })),
+  ]);
+  return {
+    keywords: prefRes.rows[0]?.keywords ?? [],
+    skills: skillsRes.rows.map((r) => r.name),
+  };
+}
 
 export async function listJobSources(userId: string): Promise<JobSourceRow[]> {
   const { rows } = await query<JobSourceRow>(
@@ -111,12 +170,20 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
   }
 
   try {
-    const collected = await fetchSourceJobs(source);
+    const [collected, relevanceTerms] = await Promise.all([
+      fetchSourceJobs(source),
+      loadCandidateRelevanceTerms(user.id),
+    ]);
     let inserted = 0;
     let duplicates = 0;
+    let filtered = 0;
     let notified = 0;
 
     for (const job of collected) {
+      if (!isJobRelevantToCandidate(job, relevanceTerms)) {
+        filtered++;
+        continue;
+      }
       const outcome = await upsertCollectedJob(user, source.id, job);
       if (outcome === "inserted") {
         inserted++;
@@ -155,11 +222,11 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
       user.id,
       "info",
       "source_scan_ok",
-      `${source.name}: ${inserted} lowongan baru, ${duplicates} duplikat (${collected.length} dipindai).`,
-      { sourceId: source.id, fetched: collected.length, inserted, duplicates },
+      `${source.name}: ${inserted} baru, ${duplicates} duplikat, ${filtered} disaring tidak sesuai profil (${collected.length} dipindai).`,
+      { sourceId: source.id, fetched: collected.length, inserted, duplicates, filtered },
     );
 
-    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: collected.length, inserted, duplicates };
+    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: collected.length, inserted, duplicates, filtered };
   } catch (error) {
     const isRateLimited = error instanceof CollectorRateLimitError;
     const status = isRateLimited ? "rate_limited" : "error";

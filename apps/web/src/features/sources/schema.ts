@@ -67,17 +67,8 @@ export const SOURCE_PRESETS = [
     kind: "api" as const,
     base_url: "https://boards-api.greenhouse.io/v1/boards/xendit/jobs?content=true",
     policy: "ASSISTED_APPLY" as const,
-    scan_interval_minutes: 360,
-    description: "Board API publik resmi Greenhouse untuk lowongan Xendit (tanpa API key).",
-  },
-  {
-    id: "lever-template",
-    name: "Lever · Public Career Board (Contoh)",
-    kind: "api" as const,
-    base_url: "https://api.lever.co/v0/postings/netflix?mode=json",
-    policy: "ASSISTED_APPLY" as const,
-    scan_interval_minutes: 360,
-    description: "Format API publik resmi Lever (bisa ganti slug perusahaan di form kustom tanpa API key).",
+    scan_interval_minutes: 720,
+    description: "Board API publik resmi Greenhouse untuk lowongan Xendit (otomatis disaring sesuai profil & preferensi).",
   },
 ] as const;
 

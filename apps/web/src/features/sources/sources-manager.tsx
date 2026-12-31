@@ -69,7 +69,7 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
           setNotice({
             tone: s.status === "ok" ? "success" : "error",
             text: s.status === "ok"
-              ? `${s.sourceName}: ${s.inserted} lowongan baru, ${s.duplicates} duplikat (${s.fetched} dipindai).`
+              ? `${s.sourceName}: ${s.inserted} baru, ${s.duplicates} duplikat${s.filtered ? `, ${s.filtered} dilewati (tidak sesuai profil)` : ""} (${s.fetched} dipindai).`
               : `${s.sourceName}: ${s.error ?? "Gagal dipindai."}`,
           });
         }
