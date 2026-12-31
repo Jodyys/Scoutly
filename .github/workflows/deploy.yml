@@ -25,6 +25,6 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             cd /opt/apps
-            docker compose up -d --build scoutly-web
+            docker compose up -d --no-deps --build scoutly-web
             docker compose exec -T scoutly-web node db/migrate.mjs
             docker image prune -f

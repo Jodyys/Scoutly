@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Activity } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { ClearLogsButton } from "@/features/observability/clear-logs-button";
 import { testLlmGatewayAction } from "./actions";
 import type { LlmRequestRow } from "./matching";
 
@@ -47,10 +48,13 @@ export function GatewayStatusCard({
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
-      <div>
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
         <Button type="button" variant="outline" disabled={pending || !configured} onClick={handleTest}>
           <Activity size={15} /> {pending ? "Menguji koneksi…" : "Uji Koneksi AI Gateway"}
         </Button>
+        {recentRequests.length > 0 && (
+          <ClearLogsButton target="llm" label="Hapus Log LLM" />
+        )}
       </div>
 
       {recentRequests.length > 0 && (
