@@ -139,4 +139,86 @@ describe("RSS / Atom & JSON feed parsers", () => {
     expect(okJobs[0].salary_min).toBe(120000);
     expect(okJobs[0].salary_max).toBe(150000);
   });
+
+  it("parses Greenhouse, Lever, JSearch, and Jooble payloads", () => {
+    const greenhouse = {
+      jobs: [
+        {
+          id: 901,
+          title: "Senior DevOps Engineer",
+          absolute_url: "https://boards.greenhouse.io/xendit/jobs/901",
+          location: { name: "Jakarta, Indonesia" },
+          content: "<p>Manage Kubernetes, AWS, and Docker clusters.</p>",
+          updated_at: "2026-12-30T08:00:00Z",
+        },
+      ],
+    };
+    const ghJobs = parseJsonFeed(greenhouse, "Greenhouse · Xendit");
+    expect(ghJobs).toHaveLength(1);
+    expect(ghJobs[0].location).toBe("Jakarta, Indonesia");
+    expect(ghJobs[0].skills).toEqual(expect.arrayContaining(["Kubernetes", "AWS", "Docker"]));
+
+    const lever = [
+      {
+        id: "lev-1",
+        text: "Backend Go Engineer",
+        hostedUrl: "https://jobs.lever.co/example/lev-1",
+        categories: { location: "Jakarta", commitment: "Full-time", team: "Platform" },
+        descriptionPlain: "Build Go and PostgreSQL microservices.",
+        workplaceType: "hybrid",
+        createdAt: 1798502400000,
+      },
+    ];
+    const leverJobs = parseJsonFeed(lever, "Lever");
+    expect(leverJobs).toHaveLength(1);
+    expect(leverJobs[0].title).toBe("Backend Go Engineer");
+    expect(leverJobs[0].work_mode).toBe("hybrid");
+    expect(leverJobs[0].employment_type).toBe("full-time");
+
+    const jsearch = {
+      data: [
+        {
+          job_id: "js-1",
+          job_title: "Site Reliability Engineer",
+          employer_name: "Nusantara Tech",
+          job_city: "Jakarta",
+          job_country: "ID",
+          job_apply_link: "https://www.linkedin.com/jobs/view/12345",
+          job_description: "Operate CI/CD, Docker, and Kubernetes in AWS.",
+          job_employment_type: "FULLTIME",
+          job_is_remote: true,
+          job_min_salary: 20000000,
+          job_max_salary: 35000000,
+          job_salary_currency: "IDR",
+          job_posted_at_datetime_utc: "2026-12-29T10:00:00.000Z",
+        },
+      ],
+    };
+    const jsJobs = parseJsonFeed(jsearch, "JSearch Indonesia");
+    expect(jsJobs).toHaveLength(1);
+    expect(jsJobs[0].company).toBe("Nusantara Tech");
+    expect(jsJobs[0].location).toBe("Jakarta, ID");
+    expect(jsJobs[0].work_mode).toBe("remote");
+    expect(jsJobs[0].salary_currency).toBe("IDR");
+
+    const jooble = {
+      jobs: [
+        {
+          id: "jbl-5",
+          title: "Cloud Infrastructure Engineer",
+          company: "PT Solusi Cloud",
+          location: "Bandung, Indonesia",
+          link: "https://id.jooble.org/desc/jbl-5",
+          snippet: "Looking for DevOps with Docker, AWS, and Python.",
+          type: "Full-time",
+          updated: "2026-12-30T05:00:00Z",
+        },
+      ],
+    };
+    const jblJobs = parseJsonFeed(jooble, "Jooble Indonesia");
+    expect(jblJobs).toHaveLength(1);
+    expect(jblJobs[0].company).toBe("PT Solusi Cloud");
+    expect(jblJobs[0].location).toBe("Bandung, Indonesia");
+    expect(jblJobs[0].skills).toEqual(expect.arrayContaining(["Docker", "AWS", "Python"]));
+  });
 });

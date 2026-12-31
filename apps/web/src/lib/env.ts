@@ -8,6 +8,8 @@ const envSchema = z.object({
   TELEGRAM_CHAT_ID: z.string().trim().optional(),
   TELEGRAM_ACCOUNT_EMAIL: z.string().trim().optional(),
   TELEGRAM_WEBHOOK_SECRET: z.string().trim().optional(),
+  JSEARCH_RAPIDAPI_KEY: z.string().trim().optional(),
+  JOOBLE_API_KEY: z.string().trim().optional(),
   LLM_BASE_URL: z.string().trim().optional(),
   LLM_API_KEY: z.string().trim().optional(),
   LLM_DEFAULT_MODEL: z.string().trim().default("auto"),

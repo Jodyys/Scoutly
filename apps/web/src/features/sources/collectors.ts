@@ -235,40 +235,77 @@ export function parseJsonFeed(payload: unknown, sourceName: string): CollectedJo
   const out: CollectedJob[] = [];
   for (const row of rawList) {
     if (out.length >= 50) break;
-    const rawTitle = typeof row.title === "string" ? row.title : typeof row.position === "string" ? row.position : null;
+    const rawTitle =
+      typeof row.title === "string" ? row.title
+      : typeof row.job_title === "string" ? row.job_title
+      : typeof row.text === "string" ? row.text
+      : typeof row.position === "string" ? row.position
+      : null;
     if (!rawTitle || !rawTitle.trim()) continue; // Skips RemoteOK legal notice row[0]
+
+    const categories = row.categories && typeof row.categories === "object" ? (row.categories as Record<string, unknown>) : null;
+    const locationObj = row.location && typeof row.location === "object" ? (row.location as Record<string, unknown>) : null;
 
     const rawCompany =
       typeof row.company_name === "string" ? row.company_name
+      : typeof row.employer_name === "string" ? row.employer_name
       : typeof row.company === "string" ? row.company
       : null;
+    const jsearchLoc = [row.job_city, row.job_state, row.job_country]
+      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      .join(", ");
     const rawLocation =
       typeof row.candidate_required_location === "string" ? row.candidate_required_location
       : typeof row.location === "string" ? row.location
-      : row.remote === true ? "Remote" : null;
+      : typeof locationObj?.name === "string" ? locationObj.name
+      : typeof categories?.location === "string" ? categories.location
+      : jsearchLoc || (row.remote === true || row.job_is_remote === true ? "Remote" : null);
     const rawUrl =
       typeof row.url === "string" ? row.url
+      : typeof row.absolute_url === "string" ? row.absolute_url
+      : typeof row.hostedUrl === "string" ? row.hostedUrl
+      : typeof row.job_apply_link === "string" ? row.job_apply_link
       : typeof row.apply_url === "string" ? row.apply_url
       : typeof row.link === "string" ? row.link
       : null;
     const rawDesc =
       typeof row.description === "string" ? row.description
+      : typeof row.job_description === "string" ? row.job_description
+      : typeof row.content === "string" ? row.content
+      : typeof row.descriptionPlain === "string" ? row.descriptionPlain
+      : typeof row.snippet === "string" ? row.snippet
       : typeof row.summary === "string" ? row.summary
       : null;
-    const rawId = row.id ?? row.slug ?? row.guid;
+    const rawId = row.id ?? row.job_id ?? row.slug ?? row.guid;
     const rawTags = Array.isArray(row.tags)
       ? row.tags.filter((t): t is string => typeof t === "string")
       : Array.isArray(row.job_types)
         ? row.job_types.filter((t): t is string => typeof t === "string")
-        : [];
-    const jobTypeHint = typeof row.job_type === "string" ? row.job_type : rawTags.join(" ");
+        : [categories?.team, categories?.department, categories?.commitment].filter((t): t is string => typeof t === "string");
+    const jobTypeHint = [
+      typeof row.job_type === "string" ? row.job_type : "",
+      typeof row.job_employment_type === "string" ? row.job_employment_type : "",
+      typeof row.type === "string" ? row.type : "",
+      typeof row.workplaceType === "string" ? row.workplaceType : "",
+      rawTags.join(" "),
+    ]
+      .filter(Boolean)
+      .join(" ");
     const description = stripHtml(rawDesc);
     const combinedText = `${rawTitle} ${rawLocation ?? ""} ${jobTypeHint} ${rawTags.join(" ")} ${description ?? ""}`;
 
-    const salMin = typeof row.salary_min === "number" && row.salary_min > 0 ? Math.round(row.salary_min) : null;
-    const salMax = typeof row.salary_max === "number" && row.salary_max > 0 ? Math.round(row.salary_max) : null;
+    const rawMin = typeof row.salary_min === "number" ? row.salary_min : typeof row.job_min_salary === "number" ? row.job_min_salary : null;
+    const rawMax = typeof row.salary_max === "number" ? row.salary_max : typeof row.job_max_salary === "number" ? row.job_max_salary : null;
+    const salMin = rawMin !== null && rawMin > 0 ? Math.round(rawMin) : null;
+    const salMax = rawMax !== null && rawMax > 0 ? Math.round(rawMax) : null;
     const safeMin = salMin !== null && salMax !== null ? Math.min(salMin, salMax) : salMin;
     const safeMax = salMin !== null && salMax !== null ? Math.max(salMin, salMax) : salMax;
+    const currency =
+      typeof row.job_salary_currency === "string" && row.job_salary_currency.trim()
+        ? row.job_salary_currency.trim().slice(0, 8)
+        : safeMin || safeMax
+          ? "USD"
+          : null;
 
     out.push({
       source_job_id: rawId !== undefined && rawId !== null ? clip(String(rawId), 200) : null,
@@ -280,12 +317,21 @@ export function parseJsonFeed(payload: unknown, sourceName: string): CollectedJo
       description,
       skills: extractSkills(combinedText, rawTags),
       employment_type: inferEmploymentType(combinedText),
-      work_mode: row.remote === true ? "remote" : inferWorkMode(combinedText),
+      work_mode: row.remote === true || row.job_is_remote === true ? "remote" : inferWorkMode(combinedText),
       salary_min: safeMin,
       salary_max: safeMax,
-      salary_currency: safeMin || safeMax ? "USD" : null,
+      salary_currency: currency,
       experience_requirement: inferExperience(combinedText),
-      date_posted: toIsoDate(row.publication_date ?? row.created_at ?? row.date ?? row.epoch),
+      date_posted: toIsoDate(
+        row.publication_date ??
+          row.job_posted_at_datetime_utc ??
+          row.updated_at ??
+          row.updated ??
+          row.createdAt ??
+          row.created_at ??
+          row.date ??
+          row.epoch,
+      ),
     });
   }
   return out;
@@ -307,16 +353,44 @@ export async function fetchSourceJobs(source: { name: string; kind: SourceKind; 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
   try {
-    const res = await fetch(source.base_url, {
-      method: "GET",
+    const parsedUrl = new URL(source.base_url);
+    const host = parsedUrl.hostname.toLowerCase();
+    let targetUrl = source.base_url;
+    let method: "GET" | "POST" = "GET";
+    let body: string | undefined;
+    const headers: Record<string, string> = {
+      "User-Agent": "ScoutlyBot/0.2 (+self-hosted personal job assistant)",
+      Accept: source.kind === "rss"
+        ? "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5"
+        : "application/json, text/plain;q=0.8, */*;q=0.5",
+    };
+
+    if (host === "jsearch.p.rapidapi.com") {
+      const apiKey = process.env.JSEARCH_RAPIDAPI_KEY?.trim();
+      if (!apiKey) {
+        throw new Error("JSEARCH_RAPIDAPI_KEY belum diisi di .env server.");
+      }
+      headers["X-RapidAPI-Key"] = apiKey;
+      headers["X-RapidAPI-Host"] = "jsearch.p.rapidapi.com";
+    } else if (host === "jooble.org" && parsedUrl.pathname.startsWith("/api")) {
+      const apiKey = process.env.JOOBLE_API_KEY?.trim();
+      if (!apiKey) {
+        throw new Error("JOOBLE_API_KEY belum diisi di .env server.");
+      }
+      const keywords = parsedUrl.searchParams.get("keywords") ?? parsedUrl.searchParams.get("q") ?? "software engineer";
+      const location = parsedUrl.searchParams.get("location") ?? "Indonesia";
+      targetUrl = `https://jooble.org/api/${encodeURIComponent(apiKey)}`;
+      method = "POST";
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify({ keywords, location, page: 1 });
+    }
+
+    const res = await fetch(targetUrl, {
+      method,
+      body,
       redirect: "follow",
       signal: controller.signal,
-      headers: {
-        "User-Agent": "ScoutlyBot/0.2 (+self-hosted personal job assistant)",
-        Accept: source.kind === "rss"
-          ? "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.5"
-          : "application/json, text/plain;q=0.8, */*;q=0.5",
-      },
+      headers,
     });
 
     if (res.status === 429) throw new CollectorRateLimitError();

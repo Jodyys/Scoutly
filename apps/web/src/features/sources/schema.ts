@@ -43,6 +43,42 @@ export const SOURCE_PRESETS = [
     scan_interval_minutes: 120,
     description: "Feed JSON publik lowongan remote engineering dari RemoteOK.",
   },
+  {
+    id: "jsearch-indonesia",
+    name: "JSearch · Tech Indonesia (LinkedIn/JobStreet)",
+    kind: "api" as const,
+    base_url: "https://jsearch.p.rapidapi.com/search?query=software%20engineer%20devops%20indonesia&country=id&num_pages=1",
+    policy: "MANUAL_ONLY" as const,
+    scan_interval_minutes: 360,
+    description: "Agregator resmi RapidAPI JSearch (indeks LinkedIn, JobStreet, Indeed, Glassdoor Indonesia). Butuh JSEARCH_RAPIDAPI_KEY di .env.",
+  },
+  {
+    id: "jooble-indonesia",
+    name: "Jooble · Tech Indonesia",
+    kind: "api" as const,
+    base_url: "https://jooble.org/api/?keywords=devops+software+engineer&location=Indonesia",
+    policy: "MANUAL_ONLY" as const,
+    scan_interval_minutes: 360,
+    description: "API resmi Jooble untuk lowongan Indonesia (Jakarta, Bandung, Remote). Butuh JOOBLE_API_KEY gratis di .env.",
+  },
+  {
+    id: "greenhouse-xendit",
+    name: "Greenhouse · Xendit",
+    kind: "api" as const,
+    base_url: "https://boards-api.greenhouse.io/v1/boards/xendit/jobs?content=true",
+    policy: "ASSISTED_APPLY" as const,
+    scan_interval_minutes: 360,
+    description: "Board API publik resmi Greenhouse untuk lowongan Xendit (tanpa API key).",
+  },
+  {
+    id: "lever-template",
+    name: "Lever · Public Career Board (Contoh)",
+    kind: "api" as const,
+    base_url: "https://api.lever.co/v0/postings/netflix?mode=json",
+    policy: "ASSISTED_APPLY" as const,
+    scan_interval_minutes: 360,
+    description: "Format API publik resmi Lever (bisa ganti slug perusahaan di form kustom tanpa API key).",
+  },
 ] as const;
 
 const privateHostPatterns = [
