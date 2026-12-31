@@ -385,13 +385,32 @@ export async function fetchSourceJobs(source: { name: string; kind: SourceKind; 
       body = JSON.stringify({ keywords, location, page: 1 });
     }
 
-    const res = await fetch(targetUrl, {
-      method,
-      body,
-      redirect: "follow",
-      signal: controller.signal,
-      headers,
-    });
+    let res: Response | null = null;
+    let currentUrl = targetUrl;
+    for (let hop = 0; hop <= 3; hop++) {
+      res = await fetch(currentUrl, {
+        method: hop === 0 ? method : "GET",
+        body: hop === 0 ? body : undefined,
+        redirect: "manual",
+        signal: controller.signal,
+        headers: hop === 0 ? headers : { "User-Agent": headers["User-Agent"], Accept: headers.Accept },
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) break;
+        const nextUrl = new URL(loc, currentUrl).toString();
+        if (!isSafeExternalUrl(nextUrl)) {
+          throw new Error("Redirect sumber ditolak karena mengarah ke alamat non-publik.");
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+      break;
+    }
+
+    if (!res) throw new Error(`Gagal menghubungi sumber ${source.name}`);
+    if (res.status >= 300 && res.status < 400) throw new Error(`Terlalu banyak redirect dari sumber ${source.name}`);
 
     if (res.status === 429) throw new CollectorRateLimitError();
     if (!res.ok) throw new Error(`HTTP ${res.status} dari sumber ${source.name}`);
