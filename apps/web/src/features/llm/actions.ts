@@ -35,7 +35,7 @@ export async function testLlmGatewayAction(): Promise<{ ok?: boolean; provider?:
         { role: "system", content: "Reply with OK only." },
         { role: "user", content: "Health check" },
       ],
-      { model: cfg.defaultModel, temperature: 0, maxTokens: 16, config: cfg },
+      { model: cfg.defaultModel, temperature: 0, maxTokens: 64, config: cfg },
     );
     await recordLlmRequest({
       userId: user.id,
