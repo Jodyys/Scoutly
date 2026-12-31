@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { localeCookie, type Locale } from "./i18n";
+import { localeCookie, type Locale } from "./i18n-shared";
 
 export async function setLocale(locale: Locale) {
   const next: Locale = locale === "en" ? "en" : "id";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n-shared";
 import { setLocale } from "@/lib/i18n-actions";
 
 export function LocaleToggle({ locale }: { locale: Locale }) {

@@ -3,7 +3,7 @@
 import { Activity, BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navLabels, type Locale } from "@/lib/i18n";
+import { navLabels, type Locale } from "@/lib/i18n-shared";
 
 const pages = [
   { href: "/dashboard", icon: LayoutDashboard },
