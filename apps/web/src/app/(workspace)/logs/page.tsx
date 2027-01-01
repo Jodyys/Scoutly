@@ -8,7 +8,7 @@ import { getObservabilityLogs } from "@/features/observability/data";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Logs & Activity" };
+export const metadata: Metadata = { title: "Log" };
 
 export default async function LogsPage() {
   const [{ user }, locale] = await Promise.all([requireUser(), getLocale()]);
@@ -20,8 +20,8 @@ export default async function LogsPage() {
     <div className="stack profile-page">
       <header className="dash-header">
         <div className="dash-header-copy">
-          <h1>{en ? "Logs & Activity" : "Log & Aktivitas"}</h1>
-          <p>{en ? "Audit history of source scans, LLM gateway calls, and Telegram bot interactions." : "Riwayat scan sumber lowongan, permintaan LLM Gateway, dan aktivitas bot Telegram."}</p>
+          <h1>{en ? "Logs" : "Log"}</h1>
+          <p>{en ? "History of source scans, AI calls, and Telegram bot events." : "Riwayat scan sumber, panggilan AI, dan bot Telegram."}</p>
         </div>
         <div className="dash-header-actions">
           {hasAnyLogs && (

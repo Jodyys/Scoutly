@@ -6,7 +6,7 @@ import type { Resume } from "@/features/resumes/data";
 import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 
-export const metadata: Metadata = { title: "CV Manager" };
+export const metadata: Metadata = { title: "CV" };
 
 export default async function ResumePage() {
   const { user } = await requireUser();

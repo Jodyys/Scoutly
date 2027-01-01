@@ -18,13 +18,13 @@ export default async function SettingsPage() {
   const [whatsapp, telegram, llmRequests] = await Promise.all([
     getWhatsAppPreferences(),
     getTelegramPreferences(user.id),
-    listRecentLlmRequests(user.id, 10).catch(() => []),
+    listRecentLlmRequests(user.id, 50).catch(() => []),
   ]);
   const llmConfig = getLlmGatewayConfig();
   return <div className="stack profile-page">
-    <header className="page-heading"><h1>Pengaturan</h1><p>Kelola akun, notifikasi, dan sesi Scoutly Anda.</p></header>
+    <header className="dash-header"><div className="dash-header-copy"><h1>Pengaturan</h1><p>Kelola AI Gateway, notifikasi, dan akun.</p></div></header>
     <section className="panel form-section settings-section">
-      <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway (Multi-Provider Failover)</h2><p>Konfigurasi provider LLM gratis/custom dengan failover otomatis saat rate limit (429) atau gangguan.</p></div></div>
+      <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway</h2><p>Kuota dan status failover 3 AI Agent aktif.</p></div></div>
       <GatewayStatusCard
         configured={llmConfig.configured}
         providers={(llmConfig.providers ?? []).map((p) => ({
@@ -37,7 +37,7 @@ export default async function SettingsPage() {
       />
     </section>
     <section className="panel form-section settings-section">
-      <div className="section-heading"><span className="section-icon"><Send size={19} /></span><div><h2>Telegram</h2><p>Kirim lowongan baru dari Job Pipeline ke Telegram jika skornya mencapai batas yang Anda pilih.</p></div></div>
+      <div className="section-heading"><span className="section-icon"><Send size={19} /></span><div><h2>Telegram</h2><p>Kirim lowongan cocok langsung ke Telegram.</p></div></div>
       {telegram ? <TelegramForm {...telegram} configured={Boolean(telegramDestination(user))} /> : <Notice tone="error">Pengaturan Telegram belum dapat dimuat.</Notice>}
     </section>
     <section className="panel form-section settings-section">

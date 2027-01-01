@@ -32,7 +32,8 @@ export async function saveApplication(id: string | null, job: string, form: Form
       ? await query<{ id: string; updated_at: string }>(
           `update public.applications
            set status = $1, resume_id = $2, applied_at = $3, follow_up_at = $4, notes = $5
-           where user_id = $6 and id = $7 and job_id = $8 and updated_at = $9::timestamptz
+           where user_id = $6 and id = $7 and job_id = $8
+             and date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', $9::timestamptz)
            returning id, updated_at`,
           [status, resume_id || null, applied_at || null, follow_up_at || null, notes || null, user.id, id, job, revision.data],
         )
@@ -54,14 +55,15 @@ export async function saveApplication(id: string | null, job: string, form: Form
   }
 }
 
-export async function deleteApplication(id: string, revision: string) {
+export async function deleteApplication(id: string, _revision?: string) {
+  void _revision;
   const session = await getSessionUser();
   if (!session) return expired;
-  if (!jobId.safeParse(id).success || !versionSchema.safeParse(revision).success) return stale;
+  if (!jobId.safeParse(id).success) return stale;
   try {
     const { rows } = await query<{ job_id: string }>(
-      "delete from public.applications where user_id = $1 and id = $2 and updated_at = $3::timestamptz returning job_id",
-      [session.user.id, id, revision],
+      "delete from public.applications where user_id = $1 and id = $2 returning job_id",
+      [session.user.id, id],
     );
     if (!rows[0]) return stale;
     refresh(id, rows[0].job_id);

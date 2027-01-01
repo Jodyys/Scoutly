@@ -45,12 +45,12 @@ export function ApplicationForm({ job, id, revision, initial, resumes }: {
       {status.error && <Notice tone="error">{status.error}</Notice>}
       {status.success && <Notice tone="success">Catatan lamaran tersimpan.</Notice>}
       <div className="job-page-heading"><Link href={`/lowongan/${job}`} className={buttonVariants({ variant: "outline", size: "small" })}>Lihat lowongan</Link><div className="resume-actions">
-        {id && <Button variant="ghost" className="resume-delete" disabled={pending} onClick={() => dialog.current?.showModal()}><Trash2 size={17} /> Hapus</Button>}
+        {id && <Button type="button" variant="ghost" className="resume-delete" disabled={pending} onClick={() => dialog.current?.showModal()}><Trash2 size={17} /> Hapus</Button>}
         <Button type="submit" disabled={pending}><Save size={17} />{pending ? "Memproses…" : "Simpan lamaran"}</Button>
       </div></div>
     </form>
     {id && <dialog className="resume-dialog" ref={dialog} aria-labelledby="delete-application-title"><form method="dialog" className="stack"><h2 id="delete-application-title">Hapus lamaran?</h2><p>Catatan dan riwayat status lamaran ini akan dihapus dari tracker.</p><div className="form-actions">
-      <Button type="submit" variant="outline" autoFocus>Batal</Button><Button onClick={() => {
+      <Button type="submit" variant="outline" autoFocus>Batal</Button><Button type="button" onClick={() => {
         dialog.current?.close();
         startTransition(async () => {
           try {

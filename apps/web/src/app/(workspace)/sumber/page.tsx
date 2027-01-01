@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { listCollectorEvents, listJobSources } from "@/features/sources/service";
 import { SourcesManager } from "@/features/sources/sources-manager";
 
-export const metadata: Metadata = { title: "Sumber & Otomasi" };
+export const metadata: Metadata = { title: "Sumber" };
 
 export default async function SourcesPage() {
   const { user } = await requireUser();
@@ -14,9 +14,11 @@ export default async function SourcesPage() {
 
   return (
     <div className="stack profile-page">
-      <header className="page-heading">
-        <h1>Sumber &amp; Otomasi</h1>
-        <p>Kelola sumber lowongan RSS/API yang diizinkan, normalisasi otomatis, deduplikasi, dan jadwal pemindaian.</p>
+      <header className="dash-header">
+        <div className="dash-header-copy">
+          <h1>Sumber</h1>
+          <p>Kelola Email Job Alert dan Jooble untuk mengambil lowongan baru.</p>
+        </div>
       </header>
       <SourcesManager sources={sources} events={events} />
     </div>

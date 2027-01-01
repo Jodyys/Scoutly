@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { LocaleToggle } from "@/components/locale-toggle";
+import { MotionShell } from "@/components/motion-shell";
 import { MobileBottomNav, WorkspaceHeaderTitle, WorkspaceNav } from "@/components/workspace-nav";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
@@ -45,7 +46,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <LocaleToggle locale={locale} />
           </div>
         </header>
-        <main className="workspace-main" id="utama">{children}</main>
+        <main className="workspace-main" id="utama"><MotionShell>{children}</MotionShell></main>
       </div>
       <MobileBottomNav locale={locale} />
     </div>

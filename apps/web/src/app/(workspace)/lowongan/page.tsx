@@ -9,7 +9,7 @@ import { inboxHref } from "@/features/jobs/format";
 import { AddJobLink, JobCard, JobSearchFilters } from "@/features/jobs/job-list";
 import { readJobFilters } from "@/features/jobs/schema";
 
-export const metadata: Metadata = { title: "Job Inbox" };
+export const metadata: Metadata = { title: "Jobs" };
 
 export default async function JobInboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
@@ -24,8 +24,8 @@ export default async function JobInboxPage({ searchParams }: { searchParams: Pro
   return <div className="stack job-page">
     <header className="dash-header">
       <div className="dash-header-copy">
-        <h1>Job Inbox</h1>
-        <p>Cari, filter, dan evaluasi kecocokan lowongan yang sudah Anda catat.</p>
+        <h1>Jobs</h1>
+        <p>Cari, filter, dan evaluasi kecocokan lowongan.</p>
       </div>
       <div className="dash-header-actions"><AddJobLink /></div>
     </header>

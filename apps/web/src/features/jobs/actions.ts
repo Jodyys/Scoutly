@@ -95,6 +95,7 @@ export async function bookmarkJob(id: string, saved: boolean): Promise<JobMutati
 }
 
 export async function deleteJob(id: string, _updatedAt?: string): Promise<JobMutation> {
+  void _updatedAt;
   const session = await getSessionUser();
   if (!session) return expired;
   if (!jobId.safeParse(id).success) return unavailable;

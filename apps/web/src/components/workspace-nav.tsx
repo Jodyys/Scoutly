@@ -1,6 +1,7 @@
 "use client";
 
 import { Activity, BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Plus, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navLabels, type Locale } from "@/lib/i18n-shared";
@@ -50,9 +51,17 @@ export function WorkspaceNav({ locale = "id" }: { locale?: Locale }) {
                 pathname.startsWith(`${href}/`) ||
                 (href === "/profil" && pathname === "/onboarding");
               return (
-                <Link key={href} href={href} aria-current={isCurrent ? "page" : undefined}>
-                  <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-                  <span>{labels[href] ?? href}</span>
+                <Link key={href} href={href} aria-current={isCurrent ? "page" : undefined} className="nav-link-motion">
+                  {isCurrent && (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      className="nav-active-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon size={16} strokeWidth={1.9} aria-hidden="true" className="nav-link-content" />
+                  <span className="nav-link-content">{labels[href] ?? href}</span>
                 </Link>
               );
             })}
@@ -102,9 +111,11 @@ export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
         <BriefcaseBusiness size={20} strokeWidth={1.9} aria-hidden="true" />
         <span>{labels["/lowongan"] ?? "Lowongan"}</span>
       </Link>
-      <Link href="/lowongan/tambah" className="mobile-fab" aria-label={locale === "en" ? "Add Job" : "Tambah Lowongan"}>
-        <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
-      </Link>
+      <motion.div whileHover={{ scale: 1.07 }} whileTap={{ scale: 0.91 }} transition={{ type: "spring", stiffness: 500, damping: 24 }} style={{ justifySelf: "center" }}>
+        <Link href="/lowongan/tambah" className="mobile-fab" aria-label={locale === "en" ? "Add Job" : "Tambah Lowongan"}>
+          <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+        </Link>
+      </motion.div>
       <Link href="/lamaran" aria-current={isCurrent("/lamaran") ? "page" : undefined}>
         <ClipboardList size={20} strokeWidth={1.9} aria-hidden="true" />
         <span>{labels["/lamaran"] ?? "Lamaran"}</span>

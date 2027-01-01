@@ -14,17 +14,18 @@ import { listJobDocuments } from "@/features/prep/generator";
 import { resolvePlatformPolicy } from "@/features/prep/policies";
 import { PrepPanel } from "@/features/prep/prep-panel";
 import { requireUser } from "@/lib/auth";
+import { formatJobDescription } from "@/features/jobs/clean-description";
 import { formatJobDate, formatSalary, jobTitle } from "@/features/jobs/format";
 import { JobControls } from "@/features/jobs/job-controls";
 import { employmentTypes, experienceLevels, normalizeJobUrl, workModes } from "@/features/jobs/schema";
 
-export const metadata: Metadata = { title: "Detail lowongan" };
+export const metadata: Metadata = { title: "Detail Lowongan" };
 
 export default async function JobDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hasil?: string; telegram?: string }> }) {
   const { id } = await params;
   const { user } = await requireUser();
   const { job, error } = await getJob(id);
-  if (error) return <div className="stack"><h1>Detail lowongan</h1><Notice tone="error">Detail lowongan belum dapat dimuat.</Notice><RetryButton /></div>;
+  if (error) return <div className="stack"><h1>Detail Lowongan</h1><Notice tone="error">Detail lowongan belum dapat dimuat.</Notice><RetryButton /></div>;
   if (!job) notFound();
   const [application, aiEvaluation, prepDocs, platformPolicy] = await Promise.all([
     existingApplication(job.id),
@@ -36,30 +37,92 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
   const source = job.source_url ? normalizeJobUrl(job.source_url) : null;
   const { hasil: result, telegram } = await searchParams;
   const info = [
-    ["Sumber", job.source_name], ["Tanggal ditemukan", formatJobDate(job.date_found)],
-    ["Tanggal dipublikasikan", job.date_posted && formatJobDate(job.date_posted)],
-    ["Mode kerja", job.work_mode && workModes[job.work_mode]], ["Jenis pekerjaan", job.employment_type && employmentTypes[job.employment_type]],
-    ["Tingkat pengalaman", job.experience_requirement && experienceLevels[job.experience_requirement]],
-    ["Gaji per bulan", formatSalary(job.salary_min, job.salary_max)],
+    ["Sumber", job.source_name],
+    ["Ditemukan", formatJobDate(job.date_found)],
+    ["Dipublikasikan", job.date_posted && formatJobDate(job.date_posted)],
+    ["Mode", job.work_mode && workModes[job.work_mode]],
+    ["Tipe", job.employment_type && employmentTypes[job.employment_type]],
+    ["Level", job.experience_requirement && experienceLevels[job.experience_requirement]],
+    ["Gaji", formatSalary(job.salary_min, job.salary_max)],
   ];
+  const descriptionBlocks = formatJobDescription(job.description);
 
-  return <div className="stack job-page">
-    <header className="page-heading job-page-heading"><div><Link className="job-back" href="/lowongan">Job Inbox</Link><h1>{title}</h1>
-      {(job.company || job.location) && <p>{[job.company, job.location].filter(Boolean).join(" · ")}</p>}</div>
-      <div className="resume-actions"><Link href={`/lowongan/${id}/edit`} className={buttonVariants({ variant: "outline" })}><Pencil size={17} /> Edit lowongan</Link>{source && <a href={source} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}><ExternalLink size={17} /> Buka sumber</a>}<Link className={buttonVariants()} href={application.data ? `/lamaran/${application.data.id}` : `/lamaran/tambah?lowongan=${id}`}>{application.data ? "Lihat lamaran" : "Catat lamaran"}</Link></div>
-    </header>
-    {result === "ditambah" && <Notice tone="success">Lowongan disimpan ke Job Inbox.</Notice>}
-    {result === "diubah" && <Notice tone="success">Perubahan lowongan tersimpan.</Notice>}
-    {result === "ditambah" && telegram === "terkirim" && <Notice tone="success">Notifikasi Telegram terkirim.</Notice>}
-    {result === "ditambah" && telegram === "gagal" && <Notice tone="error">Notifikasi Telegram belum terkirim. Periksa pengaturan bot.</Notice>}
-    <section className="panel form-section stack"><h2>Informasi lowongan</h2>
-      <dl className="job-detail-grid">{info.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      <JobControls id={job.id} title={title} saved={job.is_saved} updatedAt={job.updated_at} />
-    </section>
-    <section className="panel form-section stack"><h2>Deskripsi lowongan</h2>{job.description ? <p className="job-description">{job.description}</p> : <p className="field-hint">Deskripsi belum ditambahkan.</p>}</section>
-    <MatchPanel job={job} />
-    <AiMatchCard jobId={job.id} initial={aiEvaluation} />
-    <PrepPanel jobId={job.id} jobTitle={title} policy={platformPolicy} initialDocuments={prepDocs} />
-    {job.notes && <section className="panel form-section stack"><h2>Catatan pribadi</h2><p className="job-description">{job.notes}</p></section>}
-  </div>;
+  return (
+    <div className="stack job-page">
+      <header className="dash-header">
+        <div className="dash-header-copy">
+          <Link className="job-back" href="/lowongan">← Lowongan</Link>
+          <h1>{title}</h1>
+          {(job.company || job.location) && <p>{[job.company, job.location].filter(Boolean).join(" · ")}</p>}
+        </div>
+        <div className="dash-header-actions">
+          <Link href={`/lowongan/${id}/edit`} className={buttonVariants({ variant: "outline", size: "small" })}><Pencil size={14} /> Edit</Link>
+          {source && <a href={source} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "small" })}><ExternalLink size={14} /> Sumber</a>}
+          <Link className={buttonVariants({ size: "small" })} href={application.data ? `/lamaran/${application.data.id}` : `/lamaran/tambah?lowongan=${id}`}>{application.data ? "Lihat lamaran" : "Lamar"}</Link>
+        </div>
+      </header>
+
+      {result === "ditambah" && <Notice tone="success">Lowongan disimpan.</Notice>}
+      {result === "diubah" && <Notice tone="success">Perubahan tersimpan.</Notice>}
+      {result === "ditambah" && telegram === "terkirim" && <Notice tone="success">Notifikasi Telegram terkirim.</Notice>}
+      {result === "ditambah" && telegram === "gagal" && <Notice tone="error">Notifikasi Telegram gagal. Periksa pengaturan bot.</Notice>}
+
+      <div className="dash-split">
+        <div className="dash-main-col">
+          <section className="panel dash-card">
+            <header className="dash-card-header">
+              <div>
+                <h2>Ringkasan</h2>
+                <p>Detail utama dan aksi cepat.</p>
+              </div>
+            </header>
+            <div className="dash-card-body stack">
+              <dl className="job-detail-grid">{info.map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              <JobControls id={job.id} title={title} saved={job.is_saved} updatedAt={job.updated_at} />
+            </div>
+          </section>
+
+          <section className="panel dash-card">
+            <header className="dash-card-header">
+              <div>
+                <h2>Deskripsi</h2>
+                <p>Isi lowongan yang sudah dirapikan.</p>
+              </div>
+            </header>
+            <div className="dash-card-body">
+              {descriptionBlocks.length > 0 ? (
+                <div className="job-description-rich">
+                  {descriptionBlocks.map((block, idx) =>
+                    block.type === "list" ? (
+                      <ul key={idx}>
+                        {block.items.map((item, itemIdx) => <li key={itemIdx}>{item}</li>)}
+                      </ul>
+                    ) : (
+                      <p key={idx}>{block.text}</p>
+                    ),
+                  )}
+                </div>
+              ) : (
+                <p className="dash-empty">Deskripsi belum tersedia.</p>
+              )}
+            </div>
+          </section>
+
+          <PrepPanel jobId={job.id} jobTitle={title} policy={platformPolicy} initialDocuments={prepDocs} />
+
+          {job.notes && (
+            <section className="panel dash-card">
+              <header className="dash-card-header"><div><h2>Catatan</h2></div></header>
+              <div className="dash-card-body"><p className="job-description">{job.notes}</p></div>
+            </section>
+          )}
+        </div>
+
+        <aside className="dash-side-col">
+          <AiMatchCard jobId={job.id} initial={aiEvaluation} />
+          <MatchPanel job={job} />
+        </aside>
+      </div>
+    </div>
+  );
 }

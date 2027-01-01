@@ -134,8 +134,8 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
         <div className="section-heading">
           <span className="section-icon"><Radar size={19} /></span>
           <div>
-            <h2>Sumber Publik Resmi (1-Klik)</h2>
-            <p>Tambahkan feed RSS atau API publik yang diizinkan, lalu klik Pindai untuk mengisi Job Pipeline otomatis dengan deduplikasi.</p>
+            <h2>Sumber Tersedia</h2>
+            <p>Pilih Email Job Alert atau Jooble, lalu klik Pindai.</p>
           </div>
         </div>
         <div className="grid-two">

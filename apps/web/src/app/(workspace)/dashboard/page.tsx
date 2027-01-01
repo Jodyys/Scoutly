@@ -1,6 +1,7 @@
 import { Activity, ArrowUpRight, Check, Circle, Radar, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StaggerGroup, StaggerItem } from "@/components/motion-shell";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -68,34 +69,37 @@ export default async function DashboardPage() {
         : "idle";
 
   return (
-    <div className="stack dashboard">
-      <header className="dash-header">
-        <div className="dash-header-copy">
-          <h1>{profile ? `${en ? "Welcome back" : "Halo"}, ${profile.fullName}` : "Dashboard"}</h1>
-          <p>
-            {profile
-              ? (en ? "Job Hunter status, AI matches, and application pipeline at a glance." : "Ringkasan status Job Hunter, kecocokan AI, dan progres lamaran Anda.")
-              : (en ? "Complete your candidate profile so AI matching stays accurate." : "Lengkapi profil kandidat agar skor AI dan dokumen lamaran akurat.")}
-          </p>
-        </div>
-        <div className="dash-header-actions">
-          <Link href={profile ? "/profil" : "/onboarding"} className={buttonVariants({ variant: profile ? "outline" : "default", size: "small" })}>
-            <UserRound size={14} aria-hidden="true" />
-            {profile ? (en ? "Edit profile" : "Edit profil") : (en ? "Complete profile" : "Isi profil")}
-          </Link>
-          <Link href="/sumber" className={buttonVariants({ variant: "outline", size: "small" })}>
-            <Radar size={14} aria-hidden="true" />
-            {en ? "Sources" : "Sumber"}
-          </Link>
-          <Link href="/logs" className={buttonVariants({ variant: "ghost", size: "small" })}>
-            <Activity size={14} aria-hidden="true" />
-            {en ? "Logs" : "Log"}
-          </Link>
-        </div>
-      </header>
+    <StaggerGroup className="stack dashboard">
+      <StaggerItem>
+        <header className="dash-header">
+          <div className="dash-header-copy">
+            <h1>{profile ? `${en ? "Welcome back" : "Halo"}, ${profile.fullName}` : "Dashboard"}</h1>
+            <p>
+              {profile
+                ? (en ? "Job Hunter status, AI matches, and application pipeline at a glance." : "Ringkasan status Job Hunter, kecocokan AI, dan progres lamaran Anda.")
+                : (en ? "Complete your candidate profile so AI matching stays accurate." : "Lengkapi profil kandidat agar skor AI dan dokumen lamaran akurat.")}
+            </p>
+          </div>
+          <div className="dash-header-actions">
+            <Link href={profile ? "/profil" : "/onboarding"} className={buttonVariants({ variant: profile ? "outline" : "default", size: "small" })}>
+              <UserRound size={14} aria-hidden="true" />
+              {profile ? (en ? "Edit profile" : "Edit profil") : (en ? "Complete profile" : "Isi profil")}
+            </Link>
+            <Link href="/sumber" className={buttonVariants({ variant: "outline", size: "small" })}>
+              <Radar size={14} aria-hidden="true" />
+              {en ? "Sources" : "Sumber"}
+            </Link>
+            <Link href="/logs" className={buttonVariants({ variant: "ghost", size: "small" })}>
+              <Activity size={14} aria-hidden="true" />
+              {en ? "Logs" : "Log"}
+            </Link>
+          </div>
+        </header>
+      </StaggerItem>
 
       {hunter && (
-        <section className="panel kpi-strip" aria-label={en ? "Job Hunter & System Health" : "Status Job Hunter & Sistem"}>
+        <StaggerItem>
+          <section className="panel kpi-strip" aria-label={en ? "Job Hunter & System Health" : "Status Job Hunter & Sistem"}>
           <div className="kpi-cell">
             <span className="kpi-label">{en ? "Hunter State" : "Status Hunter"}</span>
             <strong className="kpi-value kpi-value-status">
@@ -119,7 +123,8 @@ export default async function DashboardPage() {
             <strong className="kpi-value">{hunter.llmCalls24h}</strong>
             <span className="kpi-sub">{en ? "Calls (24h)" : "Panggilan (24j)"} · Telegram {hunter.telegramEnabled ? "ON" : "OFF"}</span>
           </div>
-        </section>
+          </section>
+        </StaggerItem>
       )}
 
       <div className="dash-split">
@@ -309,7 +314,7 @@ export default async function DashboardPage() {
           </section>
         </aside>
       </div>
-    </div>
+    </StaggerGroup>
   );
 }
 
