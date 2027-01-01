@@ -44,6 +44,15 @@ export const SOURCE_PRESETS = [
     description: "Feed JSON publik lowongan remote engineering dari RemoteOK.",
   },
   {
+    id: "email-job-alerts",
+    name: "Email Job Alert · LinkedIn/JobStreet/Glints/Dealls",
+    kind: "api" as const,
+    base_url: "https://imap.gmail.com/?mailbox=INBOX&days=7",
+    policy: "MANUAL_ONLY" as const,
+    scan_interval_minutes: 360,
+    description: "Baca email Job Alert (read-only via IMAP) dari LinkedIn, JobStreet, Glints, Dealls, dan Kalibrr. Butuh IMAP_USER & IMAP_PASS di .env.",
+  },
+  {
     id: "jsearch-indonesia",
     name: "JSearch · Tech Indonesia (LinkedIn/JobStreet)",
     kind: "api" as const,

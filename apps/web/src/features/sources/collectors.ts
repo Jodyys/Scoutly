@@ -1,4 +1,5 @@
 import { isSafeExternalUrl, type SourceKind } from "./schema";
+import { fetchImapJobAlerts } from "./imap-collector";
 
 export type CollectedJob = {
   source_job_id: string | null;
@@ -351,6 +352,11 @@ export async function fetchSourceJobs(source: { name: string; kind: SourceKind; 
   if (source.kind === "manual" || !source.base_url) return [];
   if (!isSafeExternalUrl(source.base_url)) {
     throw new Error("URL sumber ditolak karena bukan alamat publik yang aman.");
+  }
+
+  const parsedCheck = new URL(source.base_url);
+  if (parsedCheck.hostname.toLowerCase().startsWith("imap.")) {
+    return fetchImapJobAlerts(source.base_url);
   }
 
   const controller = new AbortController();
