@@ -72,6 +72,34 @@ export function parseCallbackAction(data: string | undefined): TelegramCallbackA
 
 type InlineButton = { text: string; callback_data?: string; url?: string };
 
+export function buildAutopilotInlineKeyboard(
+  jobId: string,
+  urls: { applyUrl?: string | null; detailUrl?: string | null },
+) {
+  const targetUrl =
+    (urls.applyUrl && /^https?:\/\//i.test(urls.applyUrl) ? urls.applyUrl : null) ??
+    (urls.detailUrl && /^https?:\/\//i.test(urls.detailUrl) ? urls.detailUrl : null);
+
+  const row2: InlineButton[] = [
+    { text: "📄 Draft Cover Letter", callback_data: `prep:${jobId}` },
+  ];
+  if (targetUrl) {
+    row2.push({ text: "🌐 Buka Link", url: targetUrl });
+  } else {
+    row2.push({ text: "💾 Simpan", callback_data: `save:${jobId}` });
+  }
+
+  return {
+    inline_keyboard: [
+      [
+        { text: "✅ Apply", callback_data: `applied:${jobId}` },
+        { text: "⏭️ Skip", callback_data: `skip:${jobId}` },
+      ],
+      row2,
+    ],
+  };
+}
+
 export function buildJobInlineKeyboard(
   jobId: string,
   urls?: { applyUrl?: string | null; detailUrl?: string | null },
@@ -237,18 +265,24 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ha
     if (parsed.action === "prep") {
       await answerTelegramCallback(update.callback_query.id, "Menyusun Tailored CV & Cover Letter…");
       try {
-        const [cv, letter] = await Promise.all([
+        const [, letter] = await Promise.all([
           generateApplicationDocument(owner, job, "tailored_cv"),
           generateApplicationDocument(owner, job, "cover_letter"),
         ]);
+        const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
+        const excerpt = (letter.content_markdown ?? "").trim().slice(0, 3200);
         await sendTelegramMessage(
           chatId,
           [
-            `Dokumen siap untuk ${job.title ?? "Lowongan"}${job.company ? ` (${job.company})` : ""}:`,
-            `- ${cv.title} (${cv.model_used})`,
-            `- ${letter.title} (${letter.model_used})`,
-            "Buka halaman Detail Lowongan di Scoutly untuk review, salin, atau unduh .md.",
+            `📄 Draft Cover Letter — ${job.title ?? "Lowongan"}${job.company ? ` (${job.company})` : ""}`,
+            "",
+            excerpt || "Cover letter berhasil disusun. Buka Detail & PDF di Scoutly untuk menyalin.",
           ].join("\n"),
+          {
+            replyMarkup: {
+              inline_keyboard: [[{ text: "📄 Buka Detail & Unduh PDF", url: `${appUrl}/lowongan/${job.id}` }]],
+            },
+          },
         );
       } catch (err) {
         logEvent("warn", "telegram_prep_failed", { jobId: job.id, error: err instanceof Error ? err.message : "unknown" });

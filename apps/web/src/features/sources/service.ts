@@ -4,7 +4,7 @@ import { logEvent } from "@/lib/logger";
 import type { Job } from "@/features/jobs/data";
 import { evaluateJobWithAI } from "@/features/llm/matching";
 import { generateApplicationDocument } from "@/features/prep/generator";
-import { buildJobInlineKeyboard, sendTelegramMessage } from "@/features/telegram/bot";
+import { buildAutopilotInlineKeyboard, sendTelegramMessage } from "@/features/telegram/bot";
 import { getTelegramPreferences, telegramDestination } from "@/features/telegram/notifications";
 import { CollectorRateLimitError, fetchSourceJobs, type CollectedJob } from "./collectors";
 import type { CollectorEventRow, JobSourceRow } from "./schema";
@@ -192,13 +192,25 @@ function escapeTelegramHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function formatVerdictLabel(verdict: string): string {
-  switch (verdict) {
-    case "strong_match": return "Sangat Cocok";
-    case "good_match": return "Cocok";
-    case "stretch": return "Cukup Cocok";
-    default: return "Kurang Cocok";
-  }
+function formatWorkModeLabel(mode: Job["work_mode"]): string | null {
+  if (mode === "remote") return "Remote";
+  if (mode === "hybrid") return "Hybrid";
+  if (mode === "on-site") return "On-site";
+  return null;
+}
+
+function formatCompactSalary(job: Job): string | null {
+  const min = job.salary_min;
+  const max = job.salary_max;
+  if (!min && !max) return null;
+  const fmt = (n: number) => (n >= 1_000_000 ? `${Math.round(n / 1_000_000)}` : `${Math.round(n / 1_000)}rb`);
+  if (min && max) return `Rp ${fmt(min)}–${fmt(max)} jt`;
+  return `Rp ${fmt((min ?? max)!)} jt`;
+}
+
+function cleanSourceLabel(sourceName: string | null | undefined): string {
+  if (!sourceName) return "Scoutly";
+  return sourceName.replace(/^Email\s*·\s*/i, "").trim();
 }
 
 async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boolean> {
@@ -224,21 +236,43 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
       if (pref?.enabled && evaluation.ai_score >= pref.minimum_score) {
         const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
         const detailUrl = `${appUrl}/lowongan/${job.id}`;
-        const titleLine = `<b>${escapeTelegramHtml(job.title || "Lowongan Baru")}</b>${job.company ? ` — ${escapeTelegramHtml(job.company)}` : ""}`;
-        const metaParts = [job.location ? `📍 ${escapeTelegramHtml(job.location)}` : "", job.source_name ? escapeTelegramHtml(job.source_name) : ""].filter(Boolean);
-        const lines = [
-          `🎯 <b>Scoutly Autopilot · ${evaluation.ai_score}% ${formatVerdictLabel(evaluation.verdict)}</b>`,
-          "",
-          titleLine,
-          metaParts.length > 0 ? metaParts.join(" · ") : "",
-          evaluation.summary ? `\n${escapeTelegramHtml(evaluation.summary.slice(0, 280))}` : "",
-          docsPrepared ? "\n✅ <i>Tailored CV &amp; Cover Letter sudah otomatis disiapkan</i>" : "",
-        ].filter((line, idx) => idx === 1 || Boolean(line));
+
+        const workMode = formatWorkModeLabel(job.work_mode);
+        const locationWithMode = job.location
+          ? `${job.location}${workMode ? ` (${workMode})` : ""}`
+          : workMode ?? "";
+        const orgLine = [job.company, locationWithMode].filter(Boolean).join(" · ");
+        const salaryText = formatCompactSalary(job);
+        const sourceLabel = cleanSourceLabel(job.source_name);
+        const metaLine = salaryText
+          ? `💰 ${escapeTelegramHtml(salaryText)} · ${escapeTelegramHtml(sourceLabel)}`
+          : `📌 ${escapeTelegramHtml(sourceLabel)}`;
+
+        const strengths = (evaluation.strengths ?? []).slice(0, 3);
+        const gaps = (evaluation.gaps ?? []).slice(0, 2);
+
+        const lines: string[] = [
+          `🎯 <b>${evaluation.ai_score}% Match — ${escapeTelegramHtml(job.title || "Lowongan Baru")}</b>`,
+        ];
+        if (orgLine) lines.push(`🏢 ${escapeTelegramHtml(orgLine)}`);
+        lines.push(metaLine);
+
+        if (strengths.length > 0) {
+          lines.push("", "✅ <b>Match:</b>");
+          for (const s of strengths) lines.push(`• ${escapeTelegramHtml(s)}`);
+        } else if (evaluation.summary) {
+          lines.push("", "✅ <b>Match:</b>", `• ${escapeTelegramHtml(evaluation.summary.slice(0, 220))}`);
+        }
+
+        if (gaps.length > 0) {
+          lines.push("", "⚠️ <b>Gap:</b>");
+          for (const g of gaps) lines.push(`• ${escapeTelegramHtml(g)}`);
+        }
 
         await sendTelegramMessage(dest.chatId, lines.join("\n"), {
           token: dest.token,
           parseMode: "HTML",
-          replyMarkup: buildJobInlineKeyboard(job.id, {
+          replyMarkup: buildAutopilotInlineKeyboard(job.id, {
             applyUrl: job.source_url,
             detailUrl,
           }),
@@ -276,8 +310,8 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
       const outcome = await upsertCollectedJob(user, source.id, job);
       if (outcome.status === "inserted") {
         inserted++;
-        // Autopilot: evaluate with AI + auto-generate Tailored CV & Cover Letter + Telegram alert (up to 3/scan)
-        if (autopilotRuns < 3) {
+        // Autopilot: evaluate with AI + auto-generate Tailored CV & Cover Letter + Telegram alert (up to 10/scan)
+        if (autopilotRuns < 10) {
           autopilotRuns++;
           const didPrep = await runAutopilotForNewJob(user, outcome.job);
           if (didPrep) prepared++;
