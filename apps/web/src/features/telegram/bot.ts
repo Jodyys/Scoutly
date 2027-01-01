@@ -146,10 +146,15 @@ export async function sendTelegramMessage(
       }),
       signal: AbortSignal.timeout(7000),
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      logEvent("warn", "telegram_send_failed", { status: res.status, body: errBody.slice(0, 300) });
+      return false;
+    }
     const data = (await res.json()) as { ok?: boolean };
     return data.ok === true;
-  } catch {
+  } catch (err) {
+    logEvent("warn", "telegram_send_error", { error: err instanceof Error ? err.message : "unknown" });
     return false;
   }
 }

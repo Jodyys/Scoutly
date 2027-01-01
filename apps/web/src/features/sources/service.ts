@@ -269,13 +269,18 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
           for (const g of gaps) lines.push(`• ${escapeTelegramHtml(g)}`);
         }
 
-        await sendTelegramMessage(dest.chatId, lines.join("\n"), {
+        const sent = await sendTelegramMessage(dest.chatId, lines.join("\n"), {
           token: dest.token,
           parseMode: "HTML",
           replyMarkup: buildAutopilotInlineKeyboard(job.id, {
             applyUrl: job.source_url,
             detailUrl,
           }),
+        });
+        logEvent(sent ? "info" : "warn", "autopilot.telegram_result", {
+          jobId: job.id,
+          score: evaluation.ai_score,
+          sent,
         });
       }
     }
@@ -318,6 +323,25 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
         }
       } else {
         duplicates++;
+      }
+    }
+
+    // Backfill: evaluate any remaining unevaluated jobs from this source (e.g., from earlier scans)
+    if (autopilotRuns < 10) {
+      const remaining = 10 - autopilotRuns;
+      const { rows: pendingJobs } = await query<Job>(
+        `select j.* from public.jobs j
+         where j.user_id = $1 and j.source_id = $2
+           and not exists (select 1 from public.match_evaluations m where m.job_id = j.id and m.user_id = j.user_id)
+         order by j.created_at desc
+         limit $3`,
+        [user.id, source.id, remaining],
+      ).catch(() => ({ rows: [] as Job[] }));
+
+      for (const pendingJob of pendingJobs) {
+        autopilotRuns++;
+        const didPrep = await runAutopilotForNewJob(user, pendingJob);
+        if (didPrep) prepared++;
       }
     }
 
