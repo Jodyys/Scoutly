@@ -6,12 +6,11 @@ import { versionSchema } from "@/features/profile/schema";
 import { defaultPreferences, preferencesSchema } from "./preferences";
 import { scoreJob, strongMatchThreshold, type MatchJob } from "./score";
 
-export const getJobPreferences = cache(async () => {
-  const { user } = await requireUser();
+export async function getJobPreferencesForUser(userId: string) {
   try {
     const { rows } = await query<Record<string, unknown>>(
       "select * from public.job_preferences where user_id = $1 limit 1",
-      [user.id],
+      [userId],
     );
     const data = rows[0];
     if (!data) return { preferences: defaultPreferences, revision: null };
@@ -21,6 +20,11 @@ export const getJobPreferences = cache(async () => {
   } catch {
     return null;
   }
+}
+
+export const getJobPreferences = cache(async () => {
+  const { user } = await requireUser();
+  return getJobPreferencesForUser(user.id);
 });
 
 export async function matchDashboardCount() {

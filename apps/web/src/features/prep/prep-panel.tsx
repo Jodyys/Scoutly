@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Download, FileText, Save, ShieldAlert, Sparkles } from "lucide-react";
+import { Check, Copy, Download, FileText, Printer, Save, ShieldAlert, Sparkles } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { generateDocumentAction, saveDocumentAction } from "./actions";
@@ -111,6 +111,62 @@ export function PrepPanel({
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPdf = () => {
+    if (!currentDraft) return;
+    const esc = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const inline = (s: string) =>
+      esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+    const htmlLines: string[] = [];
+    let inList = false;
+    for (const rawLine of currentDraft.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) {
+        if (inList) { htmlLines.push("</ul>"); inList = false; }
+        continue;
+      }
+      if (line.startsWith("### ")) {
+        if (inList) { htmlLines.push("</ul>"); inList = false; }
+        htmlLines.push(`<h3>${inline(line.slice(4))}</h3>`);
+      } else if (line.startsWith("## ")) {
+        if (inList) { htmlLines.push("</ul>"); inList = false; }
+        htmlLines.push(`<h2>${inline(line.slice(3))}</h2>`);
+      } else if (line.startsWith("# ")) {
+        if (inList) { htmlLines.push("</ul>"); inList = false; }
+        htmlLines.push(`<h1>${inline(line.slice(2))}</h1>`);
+      } else if (/^[-*•]\s+/.test(line)) {
+        if (!inList) { htmlLines.push("<ul>"); inList = true; }
+        htmlLines.push(`<li>${inline(line.replace(/^[-*•]\s+/, ""))}</li>`);
+      } else {
+        if (inList) { htmlLines.push("</ul>"); inList = false; }
+        htmlLines.push(`<p>${inline(line)}</p>`);
+      }
+    }
+    if (inList) htmlLines.push("</ul>");
+
+    const win = window.open("", "_blank", "width=860,height=1050");
+    if (!win) {
+      setNotice({ tone: "error", text: "Popup diblokir browser. Izinkan popup untuk cetak/unduh PDF." });
+      return;
+    }
+    const docTitle = `${activeTab === "tailored_cv" ? "CV" : "Cover Letter"} - ${jobTitle}`;
+    win.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"/><title>${esc(docTitle)}</title><style>
+      @page { size: A4; margin: 14mm 16mm; }
+      body { font-family: Inter, "Segoe UI", Arial, sans-serif; color: #111827; font-size: 10.5pt; line-height: 1.5; max-width: 740px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 18pt; margin: 0 0 4px; letter-spacing: -0.02em; }
+      h2 { font-size: 11.5pt; margin: 14px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #d1d5db; text-transform: uppercase; letter-spacing: 0.04em; color: #111827; }
+      h3 { font-size: 10.5pt; margin: 8px 0 2px; color: #1f2937; }
+      p { margin: 4px 0; }
+      ul { margin: 4px 0 8px; padding-left: 18px; }
+      li { margin: 2px 0; }
+      @media print { body { padding: 0; } }
+    </style></head><body>${htmlLines.join("\n")}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
+  };
+
   return (
     <section className="panel form-section stack">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
@@ -203,6 +259,9 @@ export function PrepPanel({
             </Button>
             <Button type="button" variant="outline" onClick={handleCopy}>
               {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Tersalin" : "Salin Teks"}
+            </Button>
+            <Button type="button" variant="outline" onClick={handleExportPdf}>
+              <Printer size={15} /> Unduh PDF (ATS)
             </Button>
             <Button type="button" variant="outline" onClick={handleDownload}>
               <Download size={15} /> Unduh .md

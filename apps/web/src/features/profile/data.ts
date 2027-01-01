@@ -3,10 +3,9 @@ import { requireUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { savedProfileSchema } from "./schema";
 
-export const getCandidateProfile = cache(async () => {
-  const { user } = await requireUser();
+export async function getCandidateProfileForUser(userId: string) {
   try {
-    const { rows } = await query<{ profile: unknown }>("select public.get_candidate_profile($1) as profile", [user.id]);
+    const { rows } = await query<{ profile: unknown }>("select public.get_candidate_profile($1) as profile", [userId]);
     const data = rows[0]?.profile ?? null;
     if (data === null) return { profile: null } as const;
     const parsed = savedProfileSchema.safeParse(data);
@@ -14,4 +13,9 @@ export const getCandidateProfile = cache(async () => {
   } catch {
     return { error: true } as const;
   }
+}
+
+export const getCandidateProfile = cache(async () => {
+  const { user } = await requireUser();
+  return getCandidateProfileForUser(user.id);
 });

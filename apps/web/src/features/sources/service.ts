@@ -1,7 +1,11 @@
 import type { SessionUser } from "@/lib/auth";
 import { pgErrorCode, query } from "@/lib/db";
 import { logEvent } from "@/lib/logger";
-import { notifyNewJob } from "@/features/telegram/notifications";
+import type { Job } from "@/features/jobs/data";
+import { evaluateJobWithAI } from "@/features/llm/matching";
+import { generateApplicationDocument } from "@/features/prep/generator";
+import { buildJobInlineKeyboard, sendTelegramMessage } from "@/features/telegram/bot";
+import { getTelegramPreferences, telegramDestination } from "@/features/telegram/notifications";
 import { CollectorRateLimitError, fetchSourceJobs, type CollectedJob } from "./collectors";
 import type { CollectorEventRow, JobSourceRow } from "./schema";
 
@@ -13,6 +17,7 @@ export type ScanSummary = {
   inserted: number;
   duplicates: number;
   filtered?: number;
+  prepared?: number;
   error?: string;
 };
 
@@ -136,7 +141,7 @@ async function upsertCollectedJob(
   user: SessionUser,
   sourceId: string,
   job: CollectedJob,
-): Promise<"inserted" | "duplicate"> {
+): Promise<{ status: "inserted"; job: Job } | { status: "duplicate" }> {
   // 1. Check existing by external ID, URL, or normalized (company, title, location)
   const existing = await query<{ id: string }>(
     `select id from public.jobs
@@ -159,26 +164,71 @@ async function upsertCollectedJob(
       `update public.jobs set last_seen_at = now() where id = $1 and user_id = $2`,
       [existing.rows[0].id, user.id],
     );
-    return "duplicate";
+    return { status: "duplicate" };
   }
 
   try {
-    await query(
+    const { rows } = await query<Job>(
       `insert into public.jobs (
         user_id, source_id, source_job_id, title, company, location, source_name, source_url,
         description, skills, employment_type, work_mode, salary_min, salary_max, salary_currency,
         experience_requirement, date_posted, is_saved
-      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,false)`,
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,false)
+      returning *`,
       [
         user.id, sourceId, job.source_job_id, job.title, job.company, job.location, job.source_name,
         job.source_url, job.description, job.skills, job.employment_type, job.work_mode,
         job.salary_min, job.salary_max, job.salary_currency, job.experience_requirement, job.date_posted,
       ],
     );
-    return "inserted";
+    return { status: "inserted", job: rows[0] };
   } catch (error) {
-    if (pgErrorCode(error) === "23505") return "duplicate";
+    if (pgErrorCode(error) === "23505") return { status: "duplicate" };
     throw error;
+  }
+}
+
+async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boolean> {
+  try {
+    const evaluation = await evaluateJobWithAI(user, job);
+    const isGoodMatch =
+      evaluation.verdict === "strong_match" ||
+      evaluation.verdict === "good_match" ||
+      evaluation.ai_score >= 65;
+
+    let docsPrepared = false;
+    if (isGoodMatch) {
+      await Promise.all([
+        generateApplicationDocument(user, job, "tailored_cv").catch(() => null),
+        generateApplicationDocument(user, job, "cover_letter").catch(() => null),
+      ]);
+      docsPrepared = true;
+    }
+
+    const dest = telegramDestination(user);
+    if (dest) {
+      const pref = await getTelegramPreferences(user.id);
+      if (pref?.enabled && evaluation.ai_score >= pref.minimum_score) {
+        const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
+        const lines = [
+          `🎯 Scoutly Autopilot — Cocok ${evaluation.ai_score}% (${evaluation.verdict})`,
+          `${job.title || "Lowongan baru"}${job.company ? ` — ${job.company}` : ""}`,
+          job.location ? `📍 ${job.location}` : "",
+          evaluation.summary ? `\n${evaluation.summary.slice(0, 320)}` : "",
+          docsPrepared ? "\n📄 Tailored CV & Cover Letter sudah otomatis disiapkan!" : "",
+          `\n🔗 Review & Unduh PDF: ${appUrl}/lowongan/${job.id}`,
+          job.source_url ? `🚀 Apply langsung: ${job.source_url}` : "",
+        ].filter(Boolean);
+        await sendTelegramMessage(dest.chatId, lines.join("\n"), {
+          token: dest.token,
+          replyMarkup: buildJobInlineKeyboard(job.id),
+        });
+      }
+    }
+    return docsPrepared;
+  } catch (err) {
+    logEvent("warn", "autopilot.job_failed", { jobId: job.id, error: err instanceof Error ? err.message : "unknown" });
+    return false;
   }
 }
 
@@ -195,7 +245,8 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
     let inserted = 0;
     let duplicates = 0;
     let filtered = 0;
-    let notified = 0;
+    let autopilotRuns = 0;
+    let prepared = 0;
 
     for (const job of collected) {
       if (!isJobRelevantToCandidate(job, relevanceTerms)) {
@@ -203,26 +254,13 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
         continue;
       }
       const outcome = await upsertCollectedJob(user, source.id, job);
-      if (outcome === "inserted") {
+      if (outcome.status === "inserted") {
         inserted++;
-        if (notified < 5) {
-          await notifyNewJob(user, {
-            title: job.title,
-            company: job.company,
-            location: job.location,
-            source_name: job.source_name,
-            source_url: job.source_url,
-            description: job.description,
-            employment_type: job.employment_type,
-            work_mode: job.work_mode,
-            salary_min: job.salary_min,
-            salary_max: job.salary_max,
-            experience_requirement: job.experience_requirement,
-            date_posted: job.date_posted,
-            date_found: new Date().toISOString().slice(0, 10),
-            notes: null,
-          }).catch(() => {});
-          notified++;
+        // Autopilot: evaluate with AI + auto-generate Tailored CV & Cover Letter + Telegram alert (up to 3/scan)
+        if (autopilotRuns < 3) {
+          autopilotRuns++;
+          const didPrep = await runAutopilotForNewJob(user, outcome.job);
+          if (didPrep) prepared++;
         }
       } else {
         duplicates++;
@@ -240,11 +278,11 @@ export async function runSourceScan(user: SessionUser, source: JobSourceRow): Pr
       user.id,
       "info",
       "source_scan_ok",
-      `${source.name}: ${inserted} baru, ${duplicates} duplikat, ${filtered} disaring tidak sesuai profil (${collected.length} dipindai).`,
-      { sourceId: source.id, fetched: collected.length, inserted, duplicates, filtered },
+      `${source.name}: ${inserted} baru${prepared ? ` (${prepared} siap apply Autopilot)` : ""}, ${duplicates} duplikat, ${filtered} disaring (${collected.length} dipindai).`,
+      { sourceId: source.id, fetched: collected.length, inserted, prepared, duplicates, filtered },
     );
 
-    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: collected.length, inserted, duplicates, filtered };
+    return { sourceId: source.id, sourceName: source.name, status: "ok", fetched: collected.length, inserted, duplicates, filtered, prepared };
   } catch (error) {
     const isRateLimited = error instanceof CollectorRateLimitError;
     const status = isRateLimited ? "rate_limited" : "error";

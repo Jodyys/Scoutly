@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { SessionUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { Job } from "@/features/jobs/data";
-import { getCandidateProfile } from "@/features/profile/data";
+import { getCandidateProfileForUser } from "@/features/profile/data";
 import { splitList, type ProfileInput } from "@/features/profile/schema";
 import { callChatCompletion, extractJsonObject, getLlmGatewayConfig, recordLlmRequest } from "@/features/llm/gateway";
 
@@ -191,7 +191,7 @@ export async function generateApplicationDocument(
   job: Job,
   docType: PrepDocType,
 ): Promise<ApplicationDocumentRow> {
-  const profileRes = await getCandidateProfile();
+  const profileRes = await getCandidateProfileForUser(user.id);
   if ("error" in profileRes) {
     throw new Error("Profil kandidat belum dapat dimuat.");
   }

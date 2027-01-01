@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { SessionUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import type { Job } from "@/features/jobs/data";
-import { getCandidateProfile } from "@/features/profile/data";
+import { getCandidateProfileForUser } from "@/features/profile/data";
 import type { ProfileInput } from "@/features/profile/schema";
-import { getJobPreferences } from "@/features/matching/data";
+import { getJobPreferencesForUser } from "@/features/matching/data";
 import { scoreJob } from "@/features/matching/score";
 import { callChatCompletion, extractJsonObject, getLlmGatewayConfig, recordLlmRequest } from "./gateway";
 
@@ -165,7 +165,10 @@ export async function listRecentLlmRequests(userId: string, limit = 15): Promise
 }
 
 export async function evaluateJobWithAI(user: SessionUser, job: Job): Promise<MatchEvaluationRow> {
-  const [profileRes, prefRes] = await Promise.all([getCandidateProfile(), getJobPreferences()]);
+  const [profileRes, prefRes] = await Promise.all([
+    getCandidateProfileForUser(user.id),
+    getJobPreferencesForUser(user.id),
+  ]);
   if ("error" in profileRes || !prefRes) {
     throw new Error("Profil kandidat atau preferensi belum dapat dimuat.");
   }
