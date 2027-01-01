@@ -127,6 +127,31 @@ export default async function DashboardPage() {
         </StaggerItem>
       )}
 
+      {jobs && jobs.recent[0] && (
+        <StaggerItem>
+          <section className="featured-spotlight" aria-label={en ? "Featured Job" : "Lowongan Unggulan"}>
+            <div className="featured-spotlight-main">
+              <span className="featured-eyebrow">
+                {en ? "Top Pick · Latest Discovery" : "Pilihan Utama · Terbaru"}
+              </span>
+              <h2>{jobTitle(jobs.recent[0].title)}</h2>
+              <p>{[jobs.recent[0].company, jobs.recent[0].location].filter(Boolean).join(" · ") || jobs.recent[0].source_name}</p>
+              <div className="featured-pills">
+                <span>{jobs.recent[0].source_name}</span>
+                <span>{formatJobDate(jobs.recent[0].date_found)}</span>
+                {hunter?.bestAiScore !== null && hunter?.bestAiScore !== undefined && (
+                  <span>AI {hunter.bestAiScore}%</span>
+                )}
+              </div>
+            </div>
+            <Link href={`/lowongan/${jobs.recent[0].id}`} className="featured-cta">
+              {en ? "View Job" : "Lihat Lowongan"}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </section>
+        </StaggerItem>
+      )}
+
       <div className="dash-split">
         <div className="dash-main-col">
           <section className="panel dash-card" aria-labelledby="job-dashboard-title">

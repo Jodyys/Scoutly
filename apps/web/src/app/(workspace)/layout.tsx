@@ -19,6 +19,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       <aside className="workspace-sidebar">
         <div className="workspace-sidebar-top">
           <Brand href="/dashboard" />
+          <div className="mobile-top-actions">
+            <LocaleToggle locale={locale} />
+            <Link href="/pengaturan" className="mobile-avatar-btn" aria-label={locale === "en" ? "Settings" : "Pengaturan"}>
+              {avatar}
+            </Link>
+          </div>
         </div>
         <WorkspaceNav locale={locale} />
         <div className="workspace-sidebar-footer">

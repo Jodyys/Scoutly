@@ -1,4 +1,4 @@
-import { BookmarkCheck, BriefcaseBusiness, MapPin, Plus, Search } from "lucide-react";
+import { BookmarkCheck, MapPin, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { JobSummary } from "./data";
@@ -7,8 +7,9 @@ import { employmentTypes, experienceLevels, workModes, type JobFilters } from ".
 
 export function JobCard({ job }: { job: JobSummary }) {
   const details = [job.company, job.location].filter(Boolean).join(" · ");
+  const monogram = (job.company || job.source_name || "J").trim().slice(0, 1).toUpperCase();
   return <article className="panel job-card">
-    <span className="section-icon"><BriefcaseBusiness size={19} aria-hidden="true" /></span>
+    <span className="job-monogram" aria-hidden="true">{monogram}</span>
     <div className="job-card-body"><h2><Link href={`/lowongan/${job.id}`}>{jobTitle(job.title)}</Link></h2>
       {details && <p>{details}</p>}
       <div className="job-tags"><span>{job.source_name}</span>{job.work_mode && <span>{workModes[job.work_mode]}</span>}{job.employment_type && <span>{employmentTypes[job.employment_type]}</span>}</div>
