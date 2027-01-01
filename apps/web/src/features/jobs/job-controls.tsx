@@ -26,7 +26,7 @@ export function JobControls({ id, saved, updatedAt, title }: { id: string; saved
     {status.success && <Notice tone="success">{status.success}</Notice>}
     <dialog ref={dialog} className="resume-dialog" aria-labelledby="delete-job-title"><form method="dialog" className="stack">
       <h2 id="delete-job-title">Hapus lowongan?</h2><p>Lowongan {title} dan catatannya akan dihapus dari Job Inbox.</p>
-      <div className="form-actions"><Button variant="outline" type="submit" autoFocus>Batal</Button><Button onClick={() => {
+      <div className="form-actions"><Button variant="outline" type="submit" autoFocus>Batal</Button><Button type="button" onClick={() => {
         dialog.current?.close();
         startTransition(async () => {
           try {

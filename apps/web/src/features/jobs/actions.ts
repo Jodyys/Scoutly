@@ -47,7 +47,7 @@ export async function saveJob(id: string | null, _state: JobFormState, form: For
           title = $1, company = $2, location = $3, source_name = $4, source_url = $5,
           description = $6, employment_type = $7, work_mode = $8, salary_min = $9, salary_max = $10,
           experience_requirement = $11, date_posted = $12, date_found = $13, notes = $14
-         where id = $15 and user_id = $16 and updated_at = $17::timestamptz
+         where id = $15 and user_id = $16 and date_trunc('milliseconds', updated_at) = date_trunc('milliseconds', $17::timestamptz)
          returning id`,
         [
           values.title, values.company, values.location, values.source_name, values.source_url,
@@ -94,15 +94,15 @@ export async function bookmarkJob(id: string, saved: boolean): Promise<JobMutati
   }
 }
 
-export async function deleteJob(id: string, updatedAt: string): Promise<JobMutation> {
+export async function deleteJob(id: string, _updatedAt?: string): Promise<JobMutation> {
   const session = await getSessionUser();
   if (!session) return expired;
-  if (!jobId.safeParse(id).success || !revision.safeParse(updatedAt).success) return unavailable;
+  if (!jobId.safeParse(id).success) return unavailable;
 
   try {
     const { rows } = await query<{ id: string }>(
-      "delete from public.jobs where id = $1 and user_id = $2 and updated_at = $3::timestamptz returning id",
-      [id, session.user.id, updatedAt],
+      "delete from public.jobs where id = $1 and user_id = $2 returning id",
+      [id, session.user.id],
     );
     if (!rows[0]) return unavailable;
     refreshJob(id);
