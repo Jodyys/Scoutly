@@ -260,14 +260,14 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
         lines.push(divider);
 
         if (strengths.length > 0) {
-          lines.push("", "✅ <b>KENAPA COCOK?</b>");
+          lines.push("", "✅ <b>Match:</b>");
           for (const s of strengths) lines.push(`• ${escapeTelegramHtml(s)}`);
         } else if (evaluation.summary) {
-          lines.push("", "✅ <b>KENAPA COCOK?</b>", `• ${escapeTelegramHtml(evaluation.summary.slice(0, 220))}`);
+          lines.push("", "✅ <b>Match:</b>", `• ${escapeTelegramHtml(evaluation.summary.slice(0, 220))}`);
         }
 
         if (gaps.length > 0) {
-          lines.push(divider, "", "⚠️ <b>CATATAN / GAP</b>");
+          lines.push(divider, "", "⚠️ <b>Gap:</b>");
           for (const g of gaps) lines.push(`• ${escapeTelegramHtml(g)}`);
         }
 
