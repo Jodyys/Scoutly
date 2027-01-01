@@ -241,32 +241,38 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
         const locationWithMode = job.location
           ? `${job.location}${workMode ? ` (${workMode})` : ""}`
           : workMode ?? "";
-        const orgLine = [job.company, locationWithMode].filter(Boolean).join(" · ");
         const salaryText = formatCompactSalary(job);
         const sourceLabel = cleanSourceLabel(job.source_name);
-        const metaLine = salaryText
-          ? `💰 ${escapeTelegramHtml(salaryText)} · ${escapeTelegramHtml(sourceLabel)}`
-          : `📌 ${escapeTelegramHtml(sourceLabel)}`;
+        const divider = "────────────────────";
 
         const strengths = (evaluation.strengths ?? []).slice(0, 3);
         const gaps = (evaluation.gaps ?? []).slice(0, 2);
 
         const lines: string[] = [
-          `🎯 <b>${evaluation.ai_score}% Match — ${escapeTelegramHtml(job.title || "Lowongan Baru")}</b>`,
+          `🎯 <b>SCOUTLY AUTOPILOT · ${evaluation.ai_score}% MATCH</b>`,
+          "",
+          `<b>${escapeTelegramHtml(job.title || "Lowongan Baru")}</b>`,
         ];
-        if (orgLine) lines.push(`🏢 ${escapeTelegramHtml(orgLine)}`);
-        lines.push(metaLine);
+        if (job.company) lines.push(`💼 ${escapeTelegramHtml(job.company)}`);
+        if (locationWithMode) lines.push(`📍 ${escapeTelegramHtml(locationWithMode)}`);
+        if (salaryText) lines.push(`💰 ${escapeTelegramHtml(salaryText)}`);
+        lines.push(`🔗 ${escapeTelegramHtml(sourceLabel)}`);
+        lines.push(divider);
 
         if (strengths.length > 0) {
-          lines.push("", "✅ <b>Match:</b>");
+          lines.push("", "✅ <b>KENAPA COCOK?</b>");
           for (const s of strengths) lines.push(`• ${escapeTelegramHtml(s)}`);
         } else if (evaluation.summary) {
-          lines.push("", "✅ <b>Match:</b>", `• ${escapeTelegramHtml(evaluation.summary.slice(0, 220))}`);
+          lines.push("", "✅ <b>KENAPA COCOK?</b>", `• ${escapeTelegramHtml(evaluation.summary.slice(0, 220))}`);
         }
 
         if (gaps.length > 0) {
-          lines.push("", "⚠️ <b>Gap:</b>");
+          lines.push(divider, "", "⚠️ <b>CATATAN / GAP</b>");
           for (const g of gaps) lines.push(`• ${escapeTelegramHtml(g)}`);
+        }
+
+        if (docsPrepared) {
+          lines.push(divider, "", "✅ <i>CV &amp; Cover Letter sudah otomatis disiapkan!</i>");
         }
 
         const sent = await sendTelegramMessage(dest.chatId, lines.join("\n"), {

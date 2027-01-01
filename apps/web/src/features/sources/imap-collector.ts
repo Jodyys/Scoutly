@@ -142,6 +142,8 @@ function parseTitleAndCompanyFromSubject(rawSubject: string): { title: string; c
   const cleaned = rawSubject
     .replace(/^(fwd?|re)\s*:\s*/gi, "")
     .replace(/^lowongan\s+/i, "")
+    .replace(/\s+(melamar mudah|easy apply)\b.*$/i, "")
+    .replace(/\s*·\s*[^·]+(\((di kantor|gabungan|jarak jauh|on-?site|hybrid|remote)\))?$/i, "")
     .replace(/\s+yang mungkin anda (sukai|minati).*$/i, "")
     .trim();
 
