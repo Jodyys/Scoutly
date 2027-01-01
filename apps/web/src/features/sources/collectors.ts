@@ -22,6 +22,7 @@ export type CollectedJob = {
 const TRACKING_PARAMS = new Set([
   "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
   "ref", "source", "fbclid", "gclid", "trk", "mc_cid", "mc_eid",
+  "trackingid", "refid", "lipi", "midtoken", "midsig", "trkemail", "eid", "otptoken",
 ]);
 
 export function canonicalizeJobUrl(raw: string | null | undefined): string | null {
@@ -30,6 +31,12 @@ export function canonicalizeJobUrl(raw: string | null | undefined): string | nul
   if (!isSafeExternalUrl(trimmed)) return null;
   try {
     const url = new URL(trimmed);
+    const liMatch = url.hostname.toLowerCase().includes("linkedin.com")
+      ? url.pathname.match(/\/(?:comm\/)?jobs\/view\/(\d+)/i)
+      : null;
+    if (liMatch) {
+      return `https://www.linkedin.com/jobs/view/${liMatch[1]}/`;
+    }
     for (const key of Array.from(url.searchParams.keys())) {
       if (TRACKING_PARAMS.has(key.toLowerCase()) || key.toLowerCase().startsWith("utm_")) {
         url.searchParams.delete(key);

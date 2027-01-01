@@ -70,25 +70,38 @@ export function parseCallbackAction(data: string | undefined): TelegramCallbackA
   return null;
 }
 
-export function buildJobInlineKeyboard(jobId: string) {
-  return {
-    inline_keyboard: [
-      [
-        { text: "Simpan", callback_data: `save:${jobId}` },
-        { text: "Siapkan Dokumen", callback_data: `prep:${jobId}` },
-      ],
-      [
-        { text: "Tandai Dilamar", callback_data: `applied:${jobId}` },
-        { text: "Lewati", callback_data: `skip:${jobId}` },
-      ],
-    ],
-  };
+type InlineButton = { text: string; callback_data?: string; url?: string };
+
+export function buildJobInlineKeyboard(
+  jobId: string,
+  urls?: { applyUrl?: string | null; detailUrl?: string | null },
+) {
+  const rows: InlineButton[][] = [];
+  const linkRow: InlineButton[] = [];
+  if (urls?.applyUrl && /^https?:\/\//i.test(urls.applyUrl)) {
+    linkRow.push({ text: "🚀 Lamar Sekarang", url: urls.applyUrl });
+  }
+  if (urls?.detailUrl && /^https?:\/\//i.test(urls.detailUrl)) {
+    linkRow.push({ text: "📄 Detail & PDF", url: urls.detailUrl });
+  }
+  if (linkRow.length > 0) rows.push(linkRow);
+
+  rows.push([
+    { text: "Simpan", callback_data: `save:${jobId}` },
+    { text: "Siapkan Dokumen", callback_data: `prep:${jobId}` },
+  ]);
+  rows.push([
+    { text: "Tandai Dilamar", callback_data: `applied:${jobId}` },
+    { text: "Lewati", callback_data: `skip:${jobId}` },
+  ]);
+
+  return { inline_keyboard: rows };
 }
 
 export async function sendTelegramMessage(
   chatId: string | number,
   text: string,
-  options: { replyMarkup?: unknown; token?: string } = {},
+  options: { replyMarkup?: unknown; token?: string; parseMode?: "HTML" } = {},
 ): Promise<boolean> {
   const token = options.token ?? process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) return false;
@@ -100,6 +113,7 @@ export async function sendTelegramMessage(
         chat_id: String(chatId),
         text: text.slice(0, 4000),
         link_preview_options: { is_disabled: true },
+        ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
         ...(options.replyMarkup ? { reply_markup: options.replyMarkup } : {}),
       }),
       signal: AbortSignal.timeout(7000),

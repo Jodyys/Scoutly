@@ -27,7 +27,7 @@ describe("IMAP Job Alert Email Parser", () => {
       title: "DevOps Engineer",
       company: "Kloia",
       source_name: "Email · LinkedIn",
-      source_url: "https://www.linkedin.com/comm/jobs/view/4123456789",
+      source_url: "https://www.linkedin.com/jobs/view/4123456789/",
       work_mode: "remote",
     });
     expect(jobs[0].skills).toEqual(expect.arrayContaining(["Docker", "Kubernetes", "AWS"]));

@@ -188,6 +188,19 @@ async function upsertCollectedJob(
   }
 }
 
+function escapeTelegramHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function formatVerdictLabel(verdict: string): string {
+  switch (verdict) {
+    case "strong_match": return "Sangat Cocok";
+    case "good_match": return "Cocok";
+    case "stretch": return "Cukup Cocok";
+    default: return "Kurang Cocok";
+  }
+}
+
 async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boolean> {
   try {
     const evaluation = await evaluateJobWithAI(user, job);
@@ -210,18 +223,25 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
       const pref = await getTelegramPreferences(user.id);
       if (pref?.enabled && evaluation.ai_score >= pref.minimum_score) {
         const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
+        const detailUrl = `${appUrl}/lowongan/${job.id}`;
+        const titleLine = `<b>${escapeTelegramHtml(job.title || "Lowongan Baru")}</b>${job.company ? ` — ${escapeTelegramHtml(job.company)}` : ""}`;
+        const metaParts = [job.location ? `📍 ${escapeTelegramHtml(job.location)}` : "", job.source_name ? escapeTelegramHtml(job.source_name) : ""].filter(Boolean);
         const lines = [
-          `🎯 Scoutly Autopilot — Cocok ${evaluation.ai_score}% (${evaluation.verdict})`,
-          `${job.title || "Lowongan baru"}${job.company ? ` — ${job.company}` : ""}`,
-          job.location ? `📍 ${job.location}` : "",
-          evaluation.summary ? `\n${evaluation.summary.slice(0, 320)}` : "",
-          docsPrepared ? "\n📄 Tailored CV & Cover Letter sudah otomatis disiapkan!" : "",
-          `\n🔗 Review & Unduh PDF: ${appUrl}/lowongan/${job.id}`,
-          job.source_url ? `🚀 Apply langsung: ${job.source_url}` : "",
-        ].filter(Boolean);
+          `🎯 <b>Scoutly Autopilot · ${evaluation.ai_score}% ${formatVerdictLabel(evaluation.verdict)}</b>`,
+          "",
+          titleLine,
+          metaParts.length > 0 ? metaParts.join(" · ") : "",
+          evaluation.summary ? `\n${escapeTelegramHtml(evaluation.summary.slice(0, 280))}` : "",
+          docsPrepared ? "\n✅ <i>Tailored CV &amp; Cover Letter sudah otomatis disiapkan</i>" : "",
+        ].filter((line, idx) => idx === 1 || Boolean(line));
+
         await sendTelegramMessage(dest.chatId, lines.join("\n"), {
           token: dest.token,
-          replyMarkup: buildJobInlineKeyboard(job.id),
+          parseMode: "HTML",
+          replyMarkup: buildJobInlineKeyboard(job.id, {
+            applyUrl: job.source_url,
+            detailUrl,
+          }),
         });
       }
     }
