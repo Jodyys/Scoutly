@@ -37,7 +37,7 @@ pipeline {
               cd /opt/apps/scoutly
               git fetch origin main
               git reset --hard origin/main
-              docker run --rm -v /opt/apps/scoutly:/app -w /app/apps/web node:22-alpine sh -c "npm run typecheck && npm test"
+              docker run --rm -v /opt/apps/scoutly:/app -w /app node:22-alpine sh -c "npm ci && npm run typecheck -w @scoutly/web && npm test -w @scoutly/web"
             '
           '''
         }
