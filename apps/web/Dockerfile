@@ -17,7 +17,10 @@ FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-RUN addgroup -S scoutly && adduser -S scoutly -G scoutly && mkdir -p /data/documents && chown -R scoutly:scoutly /data/documents
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \
+    && addgroup -S scoutly && adduser -S scoutly -G scoutly \
+    && mkdir -p /data/documents && chown -R scoutly:scoutly /data/documents
 COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
