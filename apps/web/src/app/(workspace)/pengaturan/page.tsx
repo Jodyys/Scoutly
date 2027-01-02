@@ -1,5 +1,6 @@
 import { Cpu, MessageCircle, Send, ShieldCheck, UserRound } from "lucide-react";
 import type { Metadata } from "next";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { SignOutForm } from "@/features/auth/sign-out-form";
 import { requireUser } from "@/lib/auth";
 import { Notice } from "@/components/notice";
@@ -22,7 +23,12 @@ export default async function SettingsPage() {
   ]);
   const llmConfig = getLlmGatewayConfig();
   return <div className="stack profile-page">
-    <header className="dash-header"><div className="dash-header-copy"><h1>Pengaturan</h1><p>Kelola AI Gateway, notifikasi, dan akun.</p></div></header>
+    <header className="dash-header">
+      <div className="dashboard-hero-row">
+        <LottieAnimation preset="pulse" size={46} />
+        <div className="dash-header-copy"><h1>Pengaturan</h1><p>Kelola AI Gateway, notifikasi, dan akun.</p></div>
+      </div>
+    </header>
     <section className="panel form-section settings-section">
       <div className="section-heading"><span className="section-icon"><Cpu size={19} /></span><div><h2>AI Gateway</h2><p>Kuota dan status failover 3 AI Agent aktif.</p></div></div>
       <GatewayStatusCard

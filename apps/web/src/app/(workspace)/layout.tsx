@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { LocaleToggle } from "@/components/locale-toggle";
 import { MotionShell } from "@/components/motion-shell";
-import { MobileBottomNav, WorkspaceHeaderTitle, WorkspaceNav } from "@/components/workspace-nav";
+import { MobileBottomNav, WorkspaceNav } from "@/components/workspace-nav";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
 
@@ -26,6 +26,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             </Link>
           </div>
         </div>
+        <div className="sidebar-cta-wrap">
+          <Link href="/lowongan/tambah" className="button button-primary button-small" style={{ width: "100%", justifyContent: "center" }}>
+            <Plus size={15} aria-hidden="true" />
+            <span>{locale === "en" ? "Add Job" : "Tambah Lowongan"}</span>
+          </Link>
+        </div>
         <WorkspaceNav locale={locale} />
         <div className="workspace-sidebar-footer">
           <Link
@@ -36,22 +42,13 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             <span className="account-avatar" aria-hidden="true">{avatar}</span>
             <span className="account-meta">
               <span className="account-email">{email || "Scoutly"}</span>
-              <span className="account-sub">{locale === "en" ? "Account & Settings" : "Akun & Pengaturan"}</span>
+              <span className="account-sub">{locale === "en" ? "Settings" : "Pengaturan"}</span>
             </span>
           </Link>
+          <LocaleToggle locale={locale} />
         </div>
       </aside>
       <div className="workspace-pane">
-        <header className="workspace-header">
-          <WorkspaceHeaderTitle locale={locale} />
-          <div className="workspace-header-actions">
-            <Link href="/lowongan/tambah" className="button button-primary button-small">
-              <Plus size={14} aria-hidden="true" />
-              <span>{locale === "en" ? "Add Job" : "Tambah Lowongan"}</span>
-            </Link>
-            <LocaleToggle locale={locale} />
-          </div>
-        </header>
         <main className="workspace-main" id="utama"><MotionShell>{children}</MotionShell></main>
       </div>
       <MobileBottomNav locale={locale} />

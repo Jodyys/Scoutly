@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,9 +24,12 @@ export default async function JobInboxPage({ searchParams }: { searchParams: Pro
 
   return <div className="stack job-page">
     <header className="dash-header">
-      <div className="dash-header-copy">
-        <h1>Jobs</h1>
-        <p>Cari, filter, dan evaluasi kecocokan lowongan.</p>
+      <div className="dashboard-hero-row">
+        <LottieAnimation preset="spark" size={50} />
+        <div className="dash-header-copy">
+          <h1>Jobs</h1>
+          <p>Cari, filter, dan evaluasi kecocokan lowongan.</p>
+        </div>
       </div>
       <div className="dash-header-actions"><AddJobLink /></div>
     </header>

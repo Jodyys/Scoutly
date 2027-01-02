@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { Play, Plus, Power, Radar, RefreshCw, Trash2 } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { addPresetSource, createJobSource, deleteJobSource, scanAllEnabledSources, scanJobSourceNow, toggleJobSource } from "./actions";
-import { APPLY_POLICIES, SOURCE_KINDS, SOURCE_PRESETS, type CollectorEventRow, type JobSourceRow } from "./schema";
+import { addPresetSource, deleteJobSource, scanAllEnabledSources, scanJobSourceNow, toggleJobSource } from "./actions";
+import { SOURCE_PRESETS, type CollectorEventRow, type JobSourceRow } from "./schema";
 
 function formatDateTime(iso: string | null) {
   if (!iso) return "Belum pernah dipindai";
@@ -29,28 +29,6 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
         else setNotice({ tone: "success", text: `${name} ditambahkan. Klik "Pindai" untuk mulai mengambil lowongan.` });
       } catch {
         setNotice({ tone: "error", text: "Gagal menambahkan preset sumber." });
-      } finally {
-        setBusyId(null);
-      }
-    });
-  };
-
-  const handleCreate = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formEl = event.currentTarget;
-    const form = new FormData(formEl);
-    setNotice(null);
-    setBusyId("create");
-    startTransition(async () => {
-      try {
-        const res = await createJobSource(form);
-        if (res.error) setNotice({ tone: "error", text: res.error });
-        else {
-          formEl.reset();
-          setNotice({ tone: "success", text: "Sumber lowongan baru berhasil disimpan." });
-        }
-      } catch {
-        setNotice({ tone: "error", text: "Gagal menyimpan sumber lowongan." });
       } finally {
         setBusyId(null);
       }
@@ -222,45 +200,7 @@ export function SourcesManager({ sources, events }: { sources: JobSourceRow[]; e
       </section>
 
       <section className="panel form-section">
-        <h2 style={{ margin: 0 }}>Tambah Sumber RSS / JSON API Kustom</h2>
-        <form className="stack" onSubmit={handleCreate}>
-          <div className="grid-two">
-            <div className="field">
-              <label htmlFor="src-name">Nama sumber</label>
-              <input id="src-name" name="name" required placeholder="Contoh: HN Hiring RSS" disabled={pending} />
-            </div>
-            <div className="field">
-              <label htmlFor="src-kind">Tipe sumber</label>
-              <select id="src-kind" name="kind" defaultValue="rss" disabled={pending}>
-                {SOURCE_KINDS.map((k) => <option key={k} value={k}>{k.toUpperCase()}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="src-url">URL Feed / API (HTTPS publik)</label>
-            <input id="src-url" name="base_url" type="url" placeholder="https://example.com/jobs.rss" disabled={pending} />
-          </div>
-          <div className="grid-two">
-            <div className="field">
-              <label htmlFor="src-policy">Kebijakan lamaran</label>
-              <select id="src-policy" name="policy" defaultValue="ASSISTED_APPLY" disabled={pending}>
-                {APPLY_POLICIES.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="src-interval">Interval pemindaian (menit)</label>
-              <input id="src-interval" name="scan_interval_minutes" type="number" min={5} max={1440} defaultValue={60} disabled={pending} />
-            </div>
-          </div>
-          <label className="check-field">
-            <input name="enabled" type="checkbox" defaultChecked disabled={pending} /> Aktifkan pemindaian terjadwal
-          </label>
-          <Button type="submit" disabled={pending}>{busyId === "create" ? "Menyimpan…" : "Simpan Sumber"}</Button>
-        </form>
-      </section>
-
-      <section className="panel form-section">
-        <h2 style={{ margin: 0 }}>Riwayat Aktivitas Collector</h2>
+        <h2 style={{ margin: 0 }}>Riwayat Aktivitas</h2>
         {events.length === 0 ? (
           <p style={{ margin: 0, opacity: 0.75, fontSize: "0.875rem" }}>Belum ada aktivitas pemindaian.</p>
         ) : (

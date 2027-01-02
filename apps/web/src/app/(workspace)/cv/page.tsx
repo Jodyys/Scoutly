@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
 import { ResumeManager } from "@/features/resumes/resume-manager";
@@ -28,7 +29,16 @@ export default async function ResumePage() {
     loadError = true;
   }
 
-  return <div className="stack profile-page"><header className="page-heading"><h1>CV Manager</h1><p>Simpan dan kelola versi CV PDF untuk lamaran Anda.</p></header>
+  return <div className="stack profile-page">
+    <header className="dash-header">
+      <div className="dashboard-hero-row">
+        <LottieAnimation preset="document" size={48} />
+        <div className="dash-header-copy">
+          <h1>CV</h1>
+          <p>Simpan dan kelola versi CV PDF untuk lamaran Anda.</p>
+        </div>
+      </div>
+    </header>
     {loadError ? <div className="stack"><Notice tone="error">Daftar CV belum dapat dimuat.</Notice><RetryButton /></div> : <ResumeManager resumes={resumes} cleanupPending={cleanupPending} />}
   </div>;
 }

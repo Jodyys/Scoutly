@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, Check, Circle, Radar, SlidersHorizontal, UserRound } from "lucide-react";
+import { ArrowUpRight, Bookmark, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LottieAnimation } from "@/components/lottie-animation";
@@ -10,13 +10,9 @@ import { applicationDashboard, formatActivityDate } from "@/features/application
 import { statuses } from "@/features/applications/schema";
 import { jobDashboard } from "@/features/jobs/data";
 import { formatJobDate, jobTitle } from "@/features/jobs/format";
-import { AddJobLink } from "@/features/jobs/job-list";
 import { matchDashboardCount } from "@/features/matching/data";
 import { getHunterDashboardSummary } from "@/features/observability/data";
-import { getWhatsAppPreferences } from "@/features/whatsapp/data";
-import { followupWhatsAppLink } from "@/features/whatsapp/links";
 import { getCandidateProfile } from "@/features/profile/data";
-import { splitList } from "@/features/profile/schema";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
 
@@ -25,14 +21,14 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const [{ user }, locale] = await Promise.all([requireUser(), getLocale()]);
   const en = locale === "en";
-  const [result, jobs, matches, tracker, whatsapp, hunter] = await Promise.all([
+  const [result, jobs, matches, tracker, hunter] = await Promise.all([
     getCandidateProfile(),
     jobDashboard(),
     matchDashboardCount(),
     applicationDashboard(),
-    getWhatsAppPreferences(),
     getHunterDashboardSummary(user.id),
   ]);
+
   if ("error" in result) {
     return (
       <div className="stack">
@@ -44,37 +40,16 @@ export default async function DashboardPage() {
   }
 
   const { profile } = result;
-  const sections = [
-    { label: en ? "Basic information" : "Informasi dasar", done: Boolean(profile) },
-    { label: en ? "Education" : "Pendidikan", done: Boolean(profile?.educations.length) },
-    { label: en ? "Work experience" : "Pengalaman kerja", done: Boolean(profile?.experiences.length) },
-    { label: en ? "Skills & more" : "Keterampilan & lainnya", done: Boolean(profile?.skills || profile?.languages || profile?.certifications) },
-  ];
-  const filled = sections.filter((section) => section.done).length;
-  const skillCount = splitList(profile?.skills ?? "").length;
-
-  const hunterStateLabel = !hunter
-    ? "—"
-    : hunter.state === "running"
-      ? (en ? "Running" : "Aktif")
-      : hunter.state === "error"
-        ? (en ? "Attention" : "Ada Error")
-        : (en ? "Paused" : "Dijeda");
-
-  const hunterDotTone = !hunter
-    ? "idle"
-    : hunter.state === "running"
-      ? "ok"
-      : hunter.state === "error"
-        ? "err"
-        : "idle";
+  const featuredJobs = jobs?.recent.slice(0, 3) ?? [];
+  const recentJobs = jobs?.recent ?? [];
 
   return (
-    <StaggerGroup className="stack dashboard">
+    <StaggerGroup className="stack dashboard-v2">
+      {/* 1. Editorial Greeting Header */}
       <StaggerItem>
         <header className="dash-header">
           <div className="dashboard-hero-row">
-            <LottieAnimation preset="radar" size={52} />
+            <LottieAnimation preset="radar" size={54} />
             <div className="dash-header-copy">
               <h1>{profile ? `${en ? "Hello" : "Halo"}, ${profile.fullName}!` : "Dashboard"}</h1>
               <p>
@@ -85,22 +60,23 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="dash-header-actions">
-            <Link href={profile ? "/profil" : "/onboarding"} className={buttonVariants({ variant: profile ? "outline" : "default", size: "small" })}>
-              <UserRound size={14} aria-hidden="true" />
-              {profile ? (en ? "Profile" : "Profil") : (en ? "Complete profile" : "Isi profil")}
-            </Link>
-            <Link href="/sumber" className={buttonVariants({ variant: "outline", size: "small" })}>
-              <Radar size={14} aria-hidden="true" />
-              {en ? "Sources" : "Sumber"}
-            </Link>
-            <Link href="/logs" className={buttonVariants({ variant: "ghost", size: "small" })}>
-              <Activity size={14} aria-hidden="true" />
-              {en ? "Logs" : "Log"}
-            </Link>
+            {hunter && (
+              <Link href="/sumber" className="hunter-pill-badge">
+                <span className={`status-dot status-dot-${hunter.state === "running" ? "ok" : hunter.state === "error" ? "err" : "idle"}`} aria-hidden="true" />
+                {hunter.state === "running" ? (en ? "Hunter Active" : "Hunter Aktif") : (en ? "Hunter Idle" : "Hunter Jeda")}
+                {hunter.bestAiScore !== null ? ` · AI ${hunter.bestAiScore}%` : ""}
+              </Link>
+            )}
+            {!profile && (
+              <Link href="/onboarding" className={buttonVariants({ size: "small" })}>
+                {en ? "Complete profile" : "Isi profil"}
+              </Link>
+            )}
           </div>
         </header>
       </StaggerItem>
 
+      {/* 2. Pill Search Bar + Emerald Filter Circle */}
       <StaggerItem>
         <div className="search-pill-bar">
           <form action="/lowongan" method="get" className="search-pill-form" role="search">
@@ -123,249 +99,135 @@ export default async function DashboardPage() {
         </div>
       </StaggerItem>
 
-      {hunter && (
-        <StaggerItem>
-          <section className="panel kpi-strip" aria-label={en ? "Job Hunter & System Health" : "Status Job Hunter & Sistem"}>
-          <div className="kpi-cell">
-            <span className="kpi-label">{en ? "Hunter State" : "Status Hunter"}</span>
-            <strong className="kpi-value kpi-value-status">
-              <span className={`status-dot status-dot-${hunterDotTone}`} aria-hidden="true" />
-              {hunterStateLabel}
-            </strong>
-            <span className="kpi-sub">{en ? `${hunter.enabledSources}/${hunter.totalSources} active sources` : `${hunter.enabledSources}/${hunter.totalSources} sumber aktif`}</span>
-          </div>
-          <div className="kpi-cell">
-            <span className="kpi-label">{en ? "Discovered Today" : "Ditemukan Hari Ini"}</span>
-            <strong className="kpi-value">{hunter.jobsToday.toLocaleString("id-ID")}</strong>
-            <span className="kpi-sub">{hunter.lastScanAt ? `${en ? "Last scan" : "Scan"}: ${formatActivityDate(hunter.lastScanAt)}` : (en ? "No scan yet" : "Belum ada scan")}</span>
-          </div>
-          <div className="kpi-cell">
-            <span className="kpi-label">{en ? "Best AI Match" : "Skor AI Terbaik"}</span>
-            <strong className="kpi-value kpi-value-accent">{hunter.bestAiScore !== null ? `${hunter.bestAiScore}%` : "—"}</strong>
-            <span className="kpi-sub">{en ? `${hunter.aiEvaluatedCount} jobs evaluated` : `${hunter.aiEvaluatedCount} lowongan dievaluasi`}</span>
-          </div>
-          <div className="kpi-cell">
-            <span className="kpi-label">{en ? "LLM & Telegram" : "LLM & Telegram"}</span>
-            <strong className="kpi-value">{hunter.llmCalls24h}</strong>
-            <span className="kpi-sub">{en ? "Calls (24h)" : "Panggilan (24j)"} · Telegram {hunter.telegramEnabled ? "ON" : "OFF"}</span>
-          </div>
-          </section>
-        </StaggerItem>
-      )}
-
-      {jobs && jobs.recent[0] && (
-        <StaggerItem>
-          <section className="featured-spotlight" aria-label={en ? "Featured Job" : "Lowongan Unggulan"}>
-            <div className="featured-spotlight-main">
-              <span className="featured-eyebrow">
-                {en ? "Top Pick · Latest Discovery" : "Pilihan Utama · Terbaru"}
-              </span>
-              <h2>{jobTitle(jobs.recent[0].title)}</h2>
-              <p>{[jobs.recent[0].company, jobs.recent[0].location].filter(Boolean).join(" · ") || jobs.recent[0].source_name}</p>
-              <div className="featured-pills">
-                <span>{jobs.recent[0].source_name}</span>
-                <span>{formatJobDate(jobs.recent[0].date_found)}</span>
-                {hunter?.bestAiScore !== null && hunter?.bestAiScore !== undefined && (
-                  <span>AI {hunter.bestAiScore}%</span>
-                )}
-              </div>
-            </div>
-            <Link href={`/lowongan/${jobs.recent[0].id}`} className="featured-cta">
-              {en ? "View Job" : "Lihat Lowongan"}
-              <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
-          </section>
-        </StaggerItem>
-      )}
-
-      <div className="dash-split">
-        <div className="dash-main-col">
-          <section className="panel dash-card" aria-labelledby="job-dashboard-title">
-            <header className="dash-card-header">
-              <div>
-                <h2 id="job-dashboard-title">{en ? "Job Pipeline" : "Lowongan Anda"}</h2>
-                <p>{en ? "Recently discovered and saved opportunities." : "Lowongan terbaru yang ditemukan dan disimpan."}</p>
-              </div>
-              <div className="dash-card-actions">
-                <AddJobLink />
-                <Link className="dash-inline-link" href="/lowongan">
-                  {en ? "All jobs" : "Semua"}
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
-            </header>
-            {jobs ? (
-              <>
-                <div className="inline-metrics inline-metrics-3">
-                  <div className="inline-metric">
-                    <span>{en ? "Saved Jobs" : "Tersimpan"}</span>
-                    <strong data-testid="job-total">{jobs.total.toLocaleString("id-ID")}</strong>
-                  </div>
-                  <div className="inline-metric">
-                    <span>{en ? "Bookmarked" : "Ditandai"}</span>
-                    <strong data-testid="job-saved">{jobs.saved.toLocaleString("id-ID")}</strong>
-                  </div>
-                  <div className="inline-metric">
-                    <span>{en ? "Matches 70%+" : "Cocok 70%+"}</span>
-                    <strong data-testid="job-matches" className="metric-accent">{matches === null ? "—" : matches.toLocaleString("id-ID")}</strong>
-                  </div>
-                </div>
-                <div className="dash-card-body">
-                  {jobs.recent.length ? (
-                    <ul className="dash-list">
-                      {jobs.recent.map((job) => (
-                        <li key={job.id}>
-                          <div className="dash-list-main">
-                            <Link href={`/lowongan/${job.id}`}>{jobTitle(job.title)}</Link>
-                            <p>{[job.company, job.location].filter(Boolean).join(" · ") || job.source_name}</p>
-                          </div>
-                          <time dateTime={job.date_found}>{formatJobDate(job.date_found)}</time>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="dash-empty">{en ? "Newly discovered or added jobs will appear here." : "Lowongan yang baru Anda tambahkan akan muncul di sini."}</p>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="dash-card-body stack">
-                <Notice tone="error">{en ? "Unable to load job summary." : "Ringkasan lowongan belum dapat dimuat."}</Notice>
-                <RetryButton />
-              </div>
-            )}
-          </section>
-
-          <section className="panel dash-card" aria-labelledby="tracker-dashboard-title">
-            <header className="dash-card-header">
-              <div>
-                <h2 id="tracker-dashboard-title">{en ? "Applications" : "Lamaran Anda"}</h2>
-                <p>{en ? "Pipeline stages and recent status changes." : "Tahapan lamaran dan perubahan status terbaru."}</p>
-              </div>
-              <Link href="/lamaran" className="dash-inline-link">
-                {en ? "Open tracker" : "Buka tracker"}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-            </header>
-            {tracker ? (
-              <>
-                <div className="inline-metrics inline-metrics-4">
-                  {([
-                    ["ready", en ? "Ready" : "Siap"],
-                    ["applied", en ? "Submitted" : "Terkirim"],
-                    ["interview", en ? "Interview" : "Wawancara"],
-                    ["offers", en ? "Offers" : "Penawaran"],
-                  ] as const).map(([key, label]) => (
-                    <div className="inline-metric" key={key}>
-                      <span>{label}</span>
-                      <strong data-testid={`tracker-${key}`}>{tracker[key].toLocaleString("id-ID")}</strong>
-                    </div>
-                  ))}
-                </div>
-                <div className="dash-card-body">
-                  {tracker.recent.length ? (
-                    <ul className="dash-list">
-                      {tracker.recent.map((entry) => (
-                        <li key={entry.id}>
-                          <div className="dash-list-main">
-                            <Link href={`/lamaran/${entry.application_id}`}>{jobTitle(entry.title)}</Link>
-                            <p>{statuses[entry.new_status]}</p>
-                          </div>
-                          <time dateTime={entry.created_at}>{formatActivityDate(entry.created_at)}</time>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="dash-empty">{en ? "Application status updates will appear here." : "Perubahan status lamaran akan muncul di sini."}</p>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="dash-card-body stack">
-                <Notice tone="error">{en ? "Unable to load application summary." : "Ringkasan lamaran belum dapat dimuat."}</Notice>
-                <RetryButton />
-              </div>
-            )}
-          </section>
-        </div>
-
-        <aside className="dash-side-col">
-          <section className="panel dash-card" aria-labelledby="followups-title">
-            <header className="dash-card-header">
-              <div>
-                <h2 id="followups-title">{en ? "Follow-ups (7d)" : "Follow-up (7 hari)"}</h2>
-                <p>{en ? "Upcoming and overdue reminders." : "Jadwal follow-up terdekat & terlewat."}</p>
-              </div>
-            </header>
-            <div className="dash-card-body">
-              {tracker && tracker.followups.length ? (
-                <ul className="dash-list">
-                  {tracker.followups.map((entry) => (
-                    <li key={entry.id}>
-                      <div className="dash-list-main">
-                        <Link href={`/lamaran/${entry.id}`}>{jobTitle(entry.title)}</Link>
-                        {entry.company && <p>{entry.company}</p>}
-                        {whatsapp?.enabled && whatsapp.phone && (
-                          <a
-                            href={followupWhatsAppLink(whatsapp.phone, entry.title, entry.company, entry.follow_up_at)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="dash-wa-link"
-                          >
-                            {en ? "Open WhatsApp draft" : "Buka draf WhatsApp"}
-                          </a>
-                        )}
-                      </div>
-                      <time dateTime={entry.follow_up_at}>{formatJobDate(entry.follow_up_at)}</time>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="dash-empty">{en ? "No follow-ups due in this window." : "Belum ada follow-up dalam 7 hari ini."}</p>
+      {/* 3. Most Match / Featured Horizontal Carousel */}
+      <StaggerItem>
+        <section className="stack" aria-labelledby="featured-section-title">
+          <div className="section-row-header">
+            <h2 id="featured-section-title">
+              {en ? "Most Match Jobs" : "Pilihan Utama Untukmu"}
+              {matches !== null && matches > 0 && (
+                <span className="section-count-chip">
+                  <Sparkles size={12} aria-hidden="true" /> {matches} cocok 70%+
+                </span>
               )}
-            </div>
-          </section>
+            </h2>
+            <Link href="/preferensi" className="section-row-link">
+              {en ? "Change interest" : "Ubah minat"}
+            </Link>
+          </div>
 
-          <section className="panel dash-card" aria-labelledby="readiness-title">
-            <header className="dash-card-header">
+          {featuredJobs.length > 0 ? (
+            <div className="match-carousel">
+              {featuredJobs.map((job, idx) => {
+                const isPrimary = idx === 0;
+                const initialChar = (job.company || jobTitle(job.title) || "S").trim().charAt(0).toUpperCase();
+                return (
+                  <Link
+                    key={job.id}
+                    href={`/lowongan/${job.id}`}
+                    className={`match-card ${isPrimary ? "match-card-amber" : "match-card-white"}`}
+                  >
+                    <div className="match-card-top">
+                      <span className="job-monogram" aria-hidden="true">{initialChar}</span>
+                      <Bookmark size={18} aria-hidden="true" className="match-card-bookmark" />
+                    </div>
+                    <div className="match-card-body">
+                      <span className="match-card-company">{job.company || job.source_name}</span>
+                      <h3>{jobTitle(job.title)}</h3>
+                      <p>{job.location || (en ? "Indonesia / Remote" : "Indonesia / Remote")}</p>
+                    </div>
+                    <div className="match-card-pills">
+                      <span>{job.source_name}</span>
+                      <span>{formatJobDate(job.date_found)}</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="panel form-section empty-editorial">
+              <LottieAnimation preset="spark" size={64} />
               <div>
-                <h2 id="readiness-title">{en ? "Candidate Readiness" : "Kesiapan Profil"}</h2>
-                <p>{en ? "Used for AI scoring & CV tailoring." : "Dipakai untuk skor AI & draf lamaran."}</p>
+                <h3>{en ? "No jobs discovered yet" : "Belum ada lowongan masuk"}</h3>
+                <p className="field-hint">{en ? "Connect Email Job Alert or Jooble in Sources to start discovering." : "Aktifkan Email Job Alert atau Jooble di menu Sumber untuk mulai mencari."}</p>
               </div>
-              <span className="dash-ratio">{filled}/{sections.length}</span>
-            </header>
-            <div className="dash-card-body stack">
-              <progress className="dash-progress" value={filled} max={sections.length} aria-label="Profile completeness" />
-              <div className="inline-metrics inline-metrics-3 inline-metrics-boxed" aria-label="Ringkasan profil">
-                <div className="inline-metric">
-                  <span>{en ? "Education" : "Pendidikan"}</span>
-                  <strong>{(profile?.educations.length ?? 0).toLocaleString("id-ID")}</strong>
-                </div>
-                <div className="inline-metric">
-                  <span>{en ? "Experience" : "Pengalaman"}</span>
-                  <strong>{(profile?.experiences.length ?? 0).toLocaleString("id-ID")}</strong>
-                </div>
-                <div className="inline-metric">
-                  <span>{en ? "Skills" : "Skill"}</span>
-                  <strong>{skillCount.toLocaleString("id-ID")}</strong>
-                </div>
+              <Link href="/sumber" className={buttonVariants({ size: "small" })}>
+                {en ? "Open Sources" : "Atur Sumber"}
+              </Link>
+            </div>
+          )}
+        </section>
+      </StaggerItem>
+
+      {/* 4. Recently Discovered Jobs (Jobs2Liv "Recently Viewed" style) */}
+      <StaggerItem>
+        <section className="stack" aria-labelledby="recent-section-title">
+          <div className="section-row-header">
+            <h2 id="recent-section-title">{en ? "Recently Discovered" : "Lowongan Terbaru"}</h2>
+            <Link href="/lowongan" className="section-row-link">
+              {en ? "See all" : "Lihat semua"} <ArrowUpRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          {jobs ? (
+            recentJobs.length > 0 ? (
+              <div className="recent-jobs-deck">
+                {recentJobs.map((job) => {
+                  const initialChar = (job.company || jobTitle(job.title) || "S").trim().charAt(0).toUpperCase();
+                  return (
+                    <Link key={job.id} href={`/lowongan/${job.id}`} className="recent-job-row">
+                      <span className="job-monogram" aria-hidden="true">{initialChar}</span>
+                      <div className="recent-job-info">
+                        <span className="recent-job-company">{job.company || job.source_name}</span>
+                        <h3>{jobTitle(job.title)}</h3>
+                        <p>{job.location || job.source_name}</p>
+                      </div>
+                      <div className="recent-job-pills">
+                        <span>{job.source_name}</span>
+                        <span>{formatJobDate(job.date_found)}</span>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
-              <ul className="readiness-list">
-                {sections.map(({ label, done }) => (
-                  <li key={label}>
-                    <span>{label}</span>
-                    <span className={done ? "status-done" : "status-pending"}>
-                      {done ? <Check size={14} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
-                      {done ? (en ? "Done" : "Terisi") : (en ? "Pending" : "Belum")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            ) : (
+              <p className="field-hint">{en ? "No recent jobs yet." : "Belum ada lowongan terbaru."}</p>
+            )
+          ) : (
+            <div className="stack">
+              <Notice tone="error">{en ? "Unable to load jobs." : "Daftar lowongan belum dapat dimuat."}</Notice>
+              <RetryButton />
+            </div>
+          )}
+        </section>
+      </StaggerItem>
+
+      {/* 5. Active Applications Strip */}
+      {tracker && tracker.recent.length > 0 && (
+        <StaggerItem>
+          <section className="stack" aria-labelledby="tracker-section-title">
+            <div className="section-row-header">
+              <h2 id="tracker-section-title">{en ? "Active Applications" : "Lamaran Aktif"}</h2>
+              <Link href="/lamaran" className="section-row-link">
+                {en ? "Open tracker" : "Lihat semua"} <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="recent-jobs-deck">
+              {tracker.recent.slice(0, 3).map((item) => (
+                <Link key={item.id} href={`/lamaran/${item.application_id}`} className="recent-job-row">
+                  <div className="recent-job-info">
+                    <h3>{jobTitle(item.title)}</h3>
+                    <p>{formatActivityDate(item.created_at)}</p>
+                  </div>
+                  <div className="recent-job-pills">
+                    <span className="pill-navy-solid">{statuses[item.new_status]}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
           </section>
-        </aside>
-      </div>
+        </StaggerItem>
+      )}
     </StaggerGroup>
   );
 }
-

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Search } from "lucide-react";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { applicationPageSize, listApplications } from "@/features/applications/d
 import { readApplicationFilters, statuses, trackerHref } from "@/features/applications/schema";
 import { formatJobDate, jobTitle } from "@/features/jobs/format";
 
-export const metadata: Metadata = { title: "Tracker lamaran" };
+export const metadata: Metadata = { title: "Lamaran" };
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
@@ -23,12 +24,15 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return <div className="stack job-page">
     <header className="dash-header">
-      <div className="dash-header-copy">
-        <h1>Tracker lamaran</h1>
-        <p>Pantau status lamaran, tanggal melamar, dan jadwal follow-up.</p>
+      <div className="dashboard-hero-row">
+        <LottieAnimation preset="briefcase" size={48} />
+        <div className="dash-header-copy">
+          <h1>Lamaran</h1>
+          <p>Pantau status lamaran, tanggal melamar, dan jadwal follow-up.</p>
+        </div>
       </div>
       <div className="dash-header-actions">
-        <Link className={buttonVariants({ variant: "outline", size: "small" })} href="/lowongan">Pilih lowongan dari inbox</Link>
+        <Link className={buttonVariants({ variant: "outline", size: "small" })} href="/lowongan">Pilih lowongan</Link>
       </div>
     </header>
     {query.hasil === "dihapus" && <Notice tone="success">Lamaran dihapus.</Notice>}

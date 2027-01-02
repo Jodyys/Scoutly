@@ -26,23 +26,35 @@ export function JobSearchFilters({ filters }: { filters: JobFilters }) {
     { key: "pengalaman", label: "Tingkat pengalaman", entries: experienceLevels },
   ] as const;
 
-  return <section className="panel form-section job-filter-panel">
+  return <section className="stack job-filter-panel">
     <nav className="job-tabs" aria-label="Tampilan lowongan">
-      <Link href={inboxHref({ ...filters, view: "", halaman: 1 })} aria-current={filters.view ? undefined : "page"}>Semua lowongan</Link>
+      <Link href={inboxHref({ ...filters, view: "", halaman: 1 })} aria-current={filters.view ? undefined : "page"}>Semua</Link>
       <Link href={inboxHref({ ...filters, view: "saved", halaman: 1 })} aria-current={filters.view === "saved" ? "page" : undefined}>Ditandai</Link>
     </nav>
     <form action="/lowongan" className="stack">
       {filters.view && <input type="hidden" name="view" value={filters.view} />}
-      <div className="field-grid job-search-row">
-        <div className="field"><label htmlFor="q">Cari lowongan</label><div className="input-icon"><Search size={17} aria-hidden="true" /><input type="search" id="q" name="q" defaultValue={filters.q} placeholder="Posisi, perusahaan, atau kata kunci" maxLength={150} /></div></div>
-        <div className="field"><label htmlFor="lokasi">Lokasi</label><div className="input-icon"><MapPin size={17} aria-hidden="true" /><input id="lokasi" name="lokasi" defaultValue={filters.lokasi} placeholder="Kota atau wilayah" maxLength={140} /></div></div>
+      <div className="search-pill-bar">
+        <div className="search-pill-form">
+          <Search size={17} aria-hidden="true" style={{ color: "var(--muted-foreground)", flexShrink: 0 }} />
+          <input type="search" id="q" name="q" defaultValue={filters.q} placeholder="Cari posisi, perusahaan, atau skill..." maxLength={150} aria-label="Cari lowongan" />
+          <button type="submit">Cari</button>
+        </div>
       </div>
-      <details className="job-advanced" open={expanded}><summary>Filter lanjutan</summary><div className="field-grid job-advanced-fields">
-        {filterOptions.map(({ key, label, entries }) => <div className="field" key={key}><label htmlFor={key}>{label}</label><select name={key} id={key} defaultValue={filters[key]}><option value="">Semua</option>{Object.entries(entries).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></div>)}
-        <div className="field"><label htmlFor="gajiMin">Gaji minimum per bulan (Rp)</label><input id="gajiMin" name="gajiMin" defaultValue={filters.gajiMin} inputMode="numeric" pattern="[0-9]{0,12}" maxLength={12} /></div>
-        <div className="field"><label htmlFor="gajiMax">Gaji maksimum per bulan (Rp)</label><input id="gajiMax" name="gajiMax" defaultValue={filters.gajiMax} inputMode="numeric" pattern="[0-9]{0,12}" maxLength={12} /></div>
-      </div></details>
-      <div className="job-filter-actions"><Button type="submit" size="small"><Search size={16} /> Terapkan pencarian</Button><Link href={inboxHref({ view: filters.view })} className={buttonVariants({ variant: "ghost", size: "small" })}>Bersihkan filter</Link></div>
+      <details className="job-advanced" open={expanded}>
+        <summary>Filter lanjutan {filters.lokasi ? `· ${filters.lokasi}` : ""}</summary>
+        <div className="panel form-section stack" style={{ marginTop: "0.65rem" }}>
+          <div className="field-grid">
+            <div className="field"><label htmlFor="lokasi">Lokasi</label><div className="input-icon"><MapPin size={17} aria-hidden="true" /><input id="lokasi" name="lokasi" defaultValue={filters.lokasi} placeholder="Kota atau wilayah" maxLength={140} /></div></div>
+            {filterOptions.map(({ key, label, entries }) => <div className="field" key={key}><label htmlFor={key}>{label}</label><select name={key} id={key} defaultValue={filters[key]}><option value="">Semua</option>{Object.entries(entries).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></div>)}
+            <div className="field"><label htmlFor="gajiMin">Gaji min (Rp)</label><input id="gajiMin" name="gajiMin" defaultValue={filters.gajiMin} inputMode="numeric" pattern="[0-9]{0,12}" maxLength={12} /></div>
+            <div className="field"><label htmlFor="gajiMax">Gaji maks (Rp)</label><input id="gajiMax" name="gajiMax" defaultValue={filters.gajiMax} inputMode="numeric" pattern="[0-9]{0,12}" maxLength={12} /></div>
+          </div>
+          <div className="job-filter-actions">
+            <Button type="submit" size="small"><Search size={15} /> Terapkan</Button>
+            <Link href={inboxHref({ view: filters.view })} className={buttonVariants({ variant: "ghost", size: "small" })}>Reset</Link>
+          </div>
+        </div>
+      </details>
     </form>
   </section>;
 }

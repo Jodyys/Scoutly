@@ -1,6 +1,7 @@
 import { Radar } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { buttonVariants } from "@/components/ui/button";
 import { formatActivityDate } from "@/features/applications/data";
 import { ClearLogsButton } from "@/features/observability/clear-logs-button";
@@ -19,9 +20,12 @@ export default async function LogsPage() {
   return (
     <div className="stack profile-page">
       <header className="dash-header">
-        <div className="dash-header-copy">
-          <h1>{en ? "Logs" : "Log"}</h1>
-          <p>{en ? "History of source scans, AI calls, and Telegram bot events." : "Riwayat scan sumber, panggilan AI, dan bot Telegram."}</p>
+        <div className="dashboard-hero-row">
+          <LottieAnimation preset="pulse" size={46} />
+          <div className="dash-header-copy">
+            <h1>{en ? "Logs" : "Log"}</h1>
+            <p>{en ? "History of source scans, AI calls, and Telegram bot events." : "Riwayat scan sumber, panggilan AI, dan bot Telegram."}</p>
+          </div>
         </div>
         <div className="dash-header-actions">
           {hasAnyLogs && (

@@ -1708,6 +1708,285 @@ h1,
   }
 }
 
+/* ==========================================================================
+   Dashboard v2 & Editorial Shell (Jobs2Liv Overhaul)
+   ========================================================================== */
+.dashboard-v2 {
+  gap: 1.65rem;
+}
+
+.hunter-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--navy);
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 0.8rem;
+  font-weight: 620;
+  text-decoration: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+.hunter-pill-badge:hover {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.section-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.section-row-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0;
+}
+.section-count-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success-foreground);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+.section-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.section-row-link:hover {
+  color: var(--navy);
+}
+
+/* Horizontal Match Card Carousel (Desktop 3-col, Mobile horizontal swipe) */
+.match-carousel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.match-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 1.35rem;
+  border: 1.5px solid var(--navy);
+  text-decoration: none;
+  color: var(--navy);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.match-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -12px rgba(36, 52, 77, 0.22);
+}
+.match-card-amber {
+  background: var(--amber);
+}
+.match-card-white {
+  background: #ffffff;
+}
+.match-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.match-card-bookmark {
+  color: var(--navy);
+  opacity: 0.75;
+}
+.match-card-body {
+  display: grid;
+  gap: 0.22rem;
+}
+.match-card-company {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy);
+  opacity: 0.82;
+}
+.match-card-body h3 {
+  font-size: 1.12rem;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--navy);
+  margin: 0;
+}
+.match-card-body p {
+  font-size: 0.84rem;
+  color: var(--navy);
+  opacity: 0.78;
+  margin: 0;
+}
+.match-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.match-card-amber .match-card-pills span {
+  padding: 0.28rem 0.78rem;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.match-card-white .match-card-pills span {
+  padding: 0.28rem 0.78rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+/* Recently Discovered Rows (Jobs2Liv "Recently Viewed" style) */
+.recent-jobs-deck {
+  display: grid;
+  gap: 0.75rem;
+}
+.recent-job-row {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1.2rem;
+  border: 1.5px solid var(--navy);
+  background: #ffffff;
+  text-decoration: none;
+  color: var(--navy);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.recent-job-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -10px rgba(36, 52, 77, 0.16);
+}
+.recent-job-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.12rem;
+}
+.recent-job-company {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.recent-job-info h3 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-job-info p {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+.recent-job-pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.recent-job-pills span {
+  padding: 0.22rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.recent-job-pills .pill-navy-solid {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.empty-editorial {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1.5px solid var(--navy);
+  border-radius: 1.35rem;
+  background: #ffffff;
+}
+
+/* Desktop Sidebar Editorial Polish */
+@media (min-width: 50.01rem) {
+  .workspace-sidebar {
+    background: #ffffff;
+    border-right: 1.5px solid var(--border);
+  }
+  .workspace-nav a[aria-current="page"] {
+    background: var(--navy);
+    color: #ffffff;
+    border-radius: 0.85rem;
+  }
+  .workspace-nav a[aria-current="page"] svg {
+    color: var(--amber);
+  }
+}
+
+@media (max-width: 50rem) {
+  .match-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    gap: 0.85rem;
+    padding-bottom: 0.25rem;
+  }
+  .match-carousel::-webkit-scrollbar {
+    display: none;
+  }
+  .match-card {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+  }
+  .recent-job-row {
+    align-items: flex-start;
+  }
+  .recent-job-pills {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .empty-editorial {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.sidebar-cta-wrap {
+  padding: 0 0.75rem 0.65rem;
+}
+@media (max-width: 50rem) {
+  .sidebar-cta-wrap {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
