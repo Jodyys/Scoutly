@@ -234,7 +234,8 @@ async function runAutopilotForNewJob(user: SessionUser, job: Job): Promise<boole
     if (dest) {
       const pref = await getTelegramPreferences(user.id);
       if (pref?.enabled && evaluation.ai_score >= pref.minimum_score) {
-        const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
+        let appUrl = process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id";
+        while (appUrl.endsWith("/")) appUrl = appUrl.slice(0, -1);
         const detailUrl = `${appUrl}/lowongan/${job.id}`;
 
         const workMode = formatWorkModeLabel(job.work_mode);

@@ -28,10 +28,26 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;/gi, "'");
 }
 
+function stripBlockTag(html: string, tag: string): string {
+  const openRe = new RegExp(`<${tag}\\b[^>]*>`, "i");
+  const closeRe = new RegExp(`</${tag}>`, "i");
+  let out = html;
+  while (true) {
+    const start = out.search(openRe);
+    if (start === -1) break;
+    const rest = out.slice(start);
+    const endMatch = closeRe.exec(rest);
+    if (!endMatch) {
+      out = out.slice(0, start);
+      break;
+    }
+    out = out.slice(0, start) + " " + rest.slice(endMatch.index + endMatch[0].length);
+  }
+  return out;
+}
+
 function stripRawHtmlAndNoise(raw: string): string {
-  let text = raw
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+  let text = stripBlockTag(stripBlockTag(raw, "style"), "script")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
@@ -66,7 +82,7 @@ export function formatJobDescription(raw: string | null | undefined): Descriptio
   };
 
   for (const line of lines) {
-    const bulletMatch = line.match(/^(?:[•\-*·▪▸]|\d+[.)])\s+(.+)$/);
+    const bulletMatch = line.match(/^(?:[•\-*·▪▸]|\d{1,3}[.)]) +(.+)$/);
     if (bulletMatch) {
       const item = bulletMatch[1].trim();
       if (item.length > 1) currentList.push(item);

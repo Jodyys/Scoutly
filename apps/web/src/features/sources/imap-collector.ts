@@ -22,14 +22,14 @@ const SKIP_SUBJECT_RE =
   /(lamaranmu berhasil dikirim|application\s+(submitted|received|sent|viewed)|thank you for applying|konfirmasi penerusan|forwarding confirmation|security alert|peringatan keamanan|kode verifikasi|verification code|reset password|atur ulang kata sandi|berhenti berlangganan)/i;
 
 const GENERIC_LINK_TEXT_RE =
-  /^(lihat|view|apply|lamar|selengkapnya|read more|see all|lihat semua|unsubscribe|berhenti|manage|kelola|help|bantuan|privacy|privasi|settings|pengaturan|click here|klik di sini|open|buka|job alert|pemberitahuan|cari lowongan|search jobs)(\s+.*)?$/i;
+  /^(?:lihat|view|apply|lamar|selengkapnya|read more|see all|lihat semua|unsubscribe|berhenti|manage|kelola|help|bantuan|privacy|privasi|settings|pengaturan|click here|klik di sini|open|buka|job alert|pemberitahuan|cari lowongan|search jobs)(?: |$)/i;
 
 function decodeQuotedPrintable(input: string): string {
   const unfolded = input.replace(/=\r?\n/g, "");
   const bytes: number[] = [];
   for (let i = 0; i < unfolded.length; i++) {
     if (unfolded[i] === "=" && /^[0-9a-fA-F]{2}$/.test(unfolded.slice(i + 1, i + 3))) {
-      bytes.push(parseInt(unfolded.slice(i + 1, i + 3), 16));
+      bytes.push(Number.parseInt(unfolded.slice(i + 1, i + 3), 16));
       i += 2;
     } else {
       bytes.push(unfolded.charCodeAt(i) & 0xff);
@@ -139,30 +139,38 @@ function isJobPostingUrl(url: string): boolean {
 }
 
 function parseTitleAndCompanyFromSubject(rawSubject: string): { title: string; company: string | null } {
-  const cleaned = rawSubject
-    .replace(/^(fwd?|re)\s*:\s*/gi, "")
-    .replace(/^lowongan\s+/i, "")
-    .replace(/\s+(melamar mudah|easy apply)\b.*$/i, "")
-    .replace(/\s*·\s*[^·]+(\((di kantor|gabungan|jarak jauh|on-?site|hybrid|remote)\))?$/i, "")
-    .replace(/\s+yang mungkin anda (sukai|minati).*$/i, "")
-    .trim();
+  let cleaned = rawSubject.trim();
+  while (/^(?:fwd?|re)\s*:\s*/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^(?:fwd?|re)\s*:\s*/i, "").trim();
+  }
+  if (/^lowongan\s+/i.test(cleaned)) {
+    cleaned = cleaned.replace(/^lowongan\s+/i, "").trim();
+  }
+  const easyIdx = cleaned.search(/\s+(?:melamar mudah|easy apply)\b/i);
+  if (easyIdx !== -1) cleaned = cleaned.slice(0, easyIdx).trim();
+  const dotIdx = cleaned.lastIndexOf("·");
+  if (dotIdx !== -1) cleaned = cleaned.slice(0, dotIdx).trim();
+  const maybeIdx = cleaned.search(/\s+yang mungkin anda (?:sukai|minati)/i);
+  if (maybeIdx !== -1) cleaned = cleaned.slice(0, maybeIdx).trim();
 
   // Pattern: "ProHukum sedang membuka lowongan: DevSecOps Engineer"
-  const openingMatch = cleaned.match(/^(.+?)\s+sedang membuka lowongan\s*[:\-–]\s*(.+)$/i);
-  if (openingMatch) {
-    return {
-      company: openingMatch[1].trim().slice(0, 120),
-      title: openingMatch[2].trim().slice(0, 160),
-    };
+  const openSep = cleaned.match(/\s+sedang membuka lowongan\s*[:\-–]\s*/i);
+  if (openSep && openSep.index !== undefined) {
+    const company = cleaned.slice(0, openSep.index).trim();
+    const title = cleaned.slice(openSep.index + openSep[0].length).trim();
+    if (company && title) {
+      return { company: company.slice(0, 120), title: title.slice(0, 160) };
+    }
   }
 
   // Pattern: "Cloud/DevOps Consultant di kloia" or "DevOps Engineer at Acme"
-  const atMatch = cleaned.match(/^(.+?)\s+(?:di|at|@)\s+(.+)$/i);
-  if (atMatch) {
-    return {
-      title: atMatch[1].trim().slice(0, 160),
-      company: atMatch[2].trim().slice(0, 120),
-    };
+  const atSep = cleaned.match(/\s+(?:di|at|@)\s+/i);
+  if (atSep && atSep.index !== undefined) {
+    const title = cleaned.slice(0, atSep.index).trim();
+    const company = cleaned.slice(atSep.index + atSep[0].length).trim();
+    if (title && company) {
+      return { title: title.slice(0, 160), company: company.slice(0, 120) };
+    }
   }
 
   return { title: cleaned.slice(0, 160), company: null };

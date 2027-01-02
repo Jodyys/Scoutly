@@ -274,7 +274,9 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<{ ha
           generateApplicationDocument(owner, job, "tailored_cv"),
           generateApplicationDocument(owner, job, "cover_letter"),
         ]);
-        const appUrl = (process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id").replace(/\/+$/, "");
+        const rawAppUrl = process.env.SCOUTLY_PUBLIC_URL?.trim() || "https://scoutly.jodyys.web.id";
+        let appUrl = rawAppUrl;
+        while (appUrl.endsWith("/")) appUrl = appUrl.slice(0, -1);
         const excerpt = (letter.content_markdown ?? "").trim().slice(0, 3200);
         await sendTelegramMessage(
           chatId,

@@ -73,11 +73,11 @@ export function scoreJob(job: MatchJob, preferences: Preferences, profile: Profi
   const description = job.description?.trim() ?? "";
   const adequate = description.length >= 40 && (description.match(/[\p{L}\p{N}]+/gu)?.length ?? 0) >= 7;
   const criteria: Record<WeightKey, Check[]> = {
-    weight_skills: requiredChecks(requirements(description, /^\s*(?:keterampilan|keahlian|skills?)(?:\s+wajib)?\s*:\s*(.+)$/iu), splitList(profile?.skills ?? "")),
+    weight_skills: requiredChecks(requirements(description, /^(?:keterampilan|keahlian|skills?)(?: wajib)?\s*:\s*([^\n]+)$/iu), splitList(profile?.skills ?? "")),
     weight_title: roleChecks(job, preferences, description),
     weight_experience: experienceChecks(job, preferences, profile),
     weight_location: workplaceChecks(job, preferences, profile),
-    weight_education: requiredChecks(requirements(description, /^\s*(?:pendidikan|sertifikasi|education|certification)(?:\s+wajib)?\s*:\s*(.+)$/iu), [
+    weight_education: requiredChecks(requirements(description, /^(?:pendidikan|sertifikasi|education|certification)(?: wajib)?\s*:\s*([^\n]+)$/iu), [
       ...splitList(profile?.certifications ?? ""), ...(profile?.educations.map(({ degree, major }) => [degree, major].filter(Boolean).join(" ")).filter(Boolean) ?? []),
     ]),
   };

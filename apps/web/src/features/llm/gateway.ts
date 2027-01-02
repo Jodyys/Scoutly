@@ -34,9 +34,15 @@ export type ChatCompletionResult = {
   completionTokens: number | null;
 };
 
+function stripTrailingSlashes(url: string): string {
+  let out = url.trim();
+  while (out.endsWith("/")) out = out.slice(0, -1);
+  return out;
+}
+
 export function getLlmGatewayConfig(): LlmGatewayConfig {
   const env = getEnv();
-  const baseUrl = (env.LLM_BASE_URL ?? "").trim().replace(/\/+$/, "");
+  const baseUrl = stripTrailingSlashes(env.LLM_BASE_URL ?? "");
   const apiKey = (env.LLM_API_KEY ?? "").trim();
   const defaultModel = env.LLM_DEFAULT_MODEL || "auto";
   const matchingModel = process.env.LLM_MATCHING_MODEL?.trim() || defaultModel;
@@ -137,8 +143,16 @@ export function sanitizeProviderUrl(raw: string): string {
 
 export function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
+  let candidate = trimmed;
+  const fenceStart = trimmed.indexOf("```");
+  if (fenceStart !== -1) {
+    const afterFence = trimmed.slice(fenceStart + 3);
+    const newlineIdx = afterFence.indexOf("\n");
+    const fenceEnd = afterFence.indexOf("```", newlineIdx === -1 ? 0 : newlineIdx);
+    if (fenceEnd !== -1) {
+      candidate = afterFence.slice(newlineIdx === -1 ? 0 : newlineIdx + 1, fenceEnd).trim();
+    }
+  }
   const firstBrace = candidate.indexOf("{");
   const lastBrace = candidate.lastIndexOf("}");
   if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
@@ -183,7 +197,7 @@ export async function recordLlmRequest(entry: {
 }
 
 function buildChatEndpoint(baseUrl: string): string {
-  const clean = baseUrl.trim().replace(/\/+$/, "");
+  const clean = stripTrailingSlashes(baseUrl);
   if (clean.endsWith("/chat/completions")) return clean;
   if (clean.endsWith("/v1") || clean.endsWith("/openai")) return `${clean}/chat/completions`;
   return `${clean}/v1/chat/completions`;

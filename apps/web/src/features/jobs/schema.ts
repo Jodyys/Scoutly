@@ -17,8 +17,10 @@ export function normalizeJobUrl(value: string) {
   const url = URL.parse(input);
   if (!url || url.hostname.length > 253 || url.username || url.password) return null;
 
-  url.hostname = url.hostname.replace(/\.$/, "");
-  url.pathname = url.pathname.replace(/\/+$/, "") || "/";
+  url.hostname = url.hostname.endsWith(".") ? url.hostname.slice(0, -1) : url.hostname;
+  let cleanPath = url.pathname;
+  while (cleanPath.length > 1 && cleanPath.endsWith("/")) cleanPath = cleanPath.slice(0, -1);
+  url.pathname = cleanPath || "/";
   if (!/^#(?:\/|!\/)/.test(url.hash)) url.hash = "";
   for (const key of [...url.searchParams.keys()]) {
     const normalized = key.toLowerCase();

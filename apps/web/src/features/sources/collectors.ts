@@ -64,17 +64,34 @@ function decodeEntities(input: string): string {
       return Number.isFinite(code) && code > 0 && code < 0x10ffff ? String.fromCodePoint(code) : "";
     })
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
-      const code = parseInt(hex, 16);
+      const code = Number.parseInt(hex, 16);
       return Number.isFinite(code) && code > 0 && code < 0x10ffff ? String.fromCodePoint(code) : "";
     });
+}
+
+function stripBlockTag(html: string, tag: string): string {
+  const openRe = new RegExp(`<${tag}\\b[^>]*>`, "i");
+  const closeRe = new RegExp(`</${tag}>`, "i");
+  let out = html;
+  while (true) {
+    const start = out.search(openRe);
+    if (start === -1) break;
+    const rest = out.slice(start);
+    const endMatch = closeRe.exec(rest);
+    if (!endMatch) {
+      out = out.slice(0, start);
+      break;
+    }
+    out = out.slice(0, start) + " " + rest.slice(endMatch.index + endMatch[0].length);
+  }
+  return out;
 }
 
 export function stripHtml(input: string | null | undefined): string | null {
   if (!input) return null;
   const decoded = decodeEntities(input);
-  const text = decoded
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+  const withoutBlocks = stripBlockTag(stripBlockTag(decoded, "script"), "style");
+  const text = withoutBlocks
     .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ")

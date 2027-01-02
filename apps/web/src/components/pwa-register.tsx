@@ -20,7 +20,7 @@ export function PwaRegister() {
         const checkUpdate = () => registration.update().catch(() => {});
         window.addEventListener("focus", checkUpdate);
         document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") checkUpdate();
+          if (document.visibilityState === "visible") void checkUpdate();
         });
       })
       .catch(() => {});

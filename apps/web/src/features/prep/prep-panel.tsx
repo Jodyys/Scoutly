@@ -87,11 +87,12 @@ export function PrepPanel({
 
   const handleDownload = () => {
     if (!currentDraft) return;
-    const slug = (jobTitle || "scoutly-doc")
+    let slug = (jobTitle || "scoutly-doc")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 50);
+      .replace(/[^a-z0-9]+/g, "-");
+    while (slug.startsWith("-")) slug = slug.slice(1);
+    while (slug.endsWith("-")) slug = slug.slice(0, -1);
+    slug = slug.slice(0, 50);
     const filename = `${activeTab === "tailored_cv" ? "cv" : "cover-letter"}-${slug || "lamaran"}.md`;
     const blob = new Blob([currentDraft], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
