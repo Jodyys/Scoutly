@@ -2639,7 +2639,15 @@ button, a, summary, input, select, textarea {
     flex: 1 1 auto;
     justify-content: center;
   }
-  .section-heading,
+  .section-heading {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.7rem !important;
+  }
+  .section-heading > div {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
   .dash-card-header {
     flex-wrap: wrap !important;
     gap: 0.65rem !important;
@@ -2653,6 +2661,17 @@ button, a, summary, input, select, textarea {
   .workspace-main {
     padding-bottom: 7.5rem !important;
   }
+}
+
+/* Fix input-icon padding override & search-pill focus ring */
+.input-icon input {
+  padding-left: 2.55rem !important;
+}
+.search-pill-form input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  background: transparent !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
