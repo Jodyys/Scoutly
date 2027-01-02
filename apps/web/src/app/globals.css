@@ -2396,6 +2396,251 @@ button, a, summary, input, select, textarea {
   }
 }
 
+/* ==========================================================================
+   Global Konsep 3 Unification — All 9 Workspace Pages (Desktop + Mobile)
+   ========================================================================== */
+.profile-page,
+.job-page {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  gap: 1.15rem;
+}
+
+.dash-header,
+.page-heading,
+.job-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.25rem;
+}
+.dash-header-copy h1,
+.page-heading h1,
+.job-page-heading h1 {
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  font-weight: 750;
+  color: #1c1917;
+  margin: 0;
+  line-height: 1.2;
+}
+.dash-header-copy p,
+.page-heading p {
+  font-size: 0.86rem;
+  color: #78716c;
+  margin: 0.2rem 0 0;
+}
+.dash-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Unified Warm Luxury Cards & Form Sections */
+.panel,
+.form-section,
+.dash-card,
+.settings-section {
+  background: #ffffff;
+  border: 1px solid #eae5df;
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 12px rgba(28, 25, 23, 0.03);
+}
+.form-section,
+.dash-card {
+  padding: 1.25rem 1.35rem;
+}
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #f3efe9;
+}
+.section-icon {
+  background: #f5f2ed;
+  border: 1px solid #eae5df;
+  color: #e85d3f;
+  border-radius: 0.75rem;
+}
+.section-heading h2,
+.dash-card-header h2,
+.form-section > h2 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #1c1917;
+  margin: 0;
+}
+.section-heading p,
+.dash-card-header p {
+  font-size: 0.82rem;
+  color: #78716c;
+  margin: 0.15rem 0 0;
+}
+
+/* Clean Inputs, Selects, Textareas across Profile, Preferensi, Sumber, Pengaturan, Lamaran */
+.field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.82rem;
+  font-weight: 620;
+  color: #44403c;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.62rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid #dfd8cf;
+  background: #faf8f5;
+  color: #1c1917;
+  font-size: 0.9rem;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #1c1917;
+  box-shadow: 0 0 0 3px rgba(232, 93, 63, 0.12);
+}
+
+.repeat-block,
+.choice-field,
+.resume-drop,
+.resume-review {
+  background: #faf8f5;
+  border: 1px solid #eae5df;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+
+/* Jobs & Lamaran List Panels */
+.list-panel {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid #eae5df;
+  background: #ffffff;
+}
+.list-panel-bar {
+  background: #faf8f5;
+  border-bottom: 1px solid #eae5df;
+  padding: 0.7rem 1.15rem;
+  font-size: 0.82rem;
+  color: #78716c;
+}
+.list-panel-rows > .job-card,
+.list-panel-rows > article {
+  border-radius: 0;
+  border-bottom: 1px solid #f3efe9;
+  padding: 1rem 1.15rem;
+  box-shadow: none;
+}
+.list-panel-rows > .job-card:last-child,
+.list-panel-rows > article:last-child {
+  border-bottom: 0;
+}
+.list-panel-rows > .job-card:hover,
+.list-panel-rows > article:hover {
+  background: #faf8f5;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Job Detail View (/lowongan/[id]) */
+.job-detail-hero {
+  background: #1c1917;
+  border-radius: 1.4rem;
+  padding: 1.65rem 1.4rem;
+}
+.job-detail-hero-meta {
+  color: #f59e7b;
+}
+.job-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: start;
+}
+.job-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.job-description {
+  color: #292524;
+  font-size: 0.93rem;
+  line-height: 1.7;
+}
+
+/* Grid Two helper (used in Sumber, Profile, etc.) */
+.grid-two,
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+/* Mobile Responsive Stacking for ALL 9 Pages */
+@media (max-width: 50rem) {
+  .dash-header,
+  .page-heading,
+  .job-page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+  .dash-header-actions {
+    width: 100%;
+  }
+  .form-section,
+  .dash-card {
+    padding: 1.05rem;
+    border-radius: 1.15rem;
+  }
+  .grid-two,
+  .field-grid,
+  .job-detail-layout,
+  .job-detail-grid,
+  .job-search-row {
+    grid-template-columns: 1fr !important;
+  }
+  .job-card {
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .job-card-date {
+    justify-items: start;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .form-actions,
+  .resume-actions,
+  .job-filter-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .form-actions > *,
+  .resume-actions > *,
+  .job-filter-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
