@@ -1,3 +1,5 @@
+import { stripBlockTag } from "@/features/sources/collectors";
+
 export type DescriptionBlock =
   | { type: "paragraph"; text: string }
   | { type: "list"; items: string[] };
@@ -26,24 +28,6 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'");
-}
-
-function stripBlockTag(html: string, tag: string): string {
-  const openRe = new RegExp(`<${tag}\\b[^>]*>`, "i");
-  const closeRe = new RegExp(`</${tag}>`, "i");
-  let out = html;
-  while (true) {
-    const start = out.search(openRe);
-    if (start === -1) break;
-    const rest = out.slice(start);
-    const endMatch = closeRe.exec(rest);
-    if (!endMatch) {
-      out = out.slice(0, start);
-      break;
-    }
-    out = out.slice(0, start) + " " + rest.slice(endMatch.index + endMatch[0].length);
-  }
-  return out;
 }
 
 function stripRawHtmlAndNoise(raw: string): string {

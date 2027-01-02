@@ -69,7 +69,7 @@ function decodeEntities(input: string): string {
     });
 }
 
-function stripBlockTag(html: string, tag: string): string {
+export function stripBlockTag(html: string, tag: string): string {
   const openRe = new RegExp(`<${tag}\\b[^>]*>`, "i");
   const closeRe = new RegExp(`</${tag}>`, "i");
   let out = html;
