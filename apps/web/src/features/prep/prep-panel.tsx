@@ -1,19 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Download, FileText, Printer, Save, ShieldAlert, Sparkles } from "lucide-react";
+import { Check, Copy, Download, FileText, Printer, Save, Sparkles } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { generateDocumentAction, saveDocumentAction } from "./actions";
 import type { ApplicationDocumentRow, PrepDocType } from "./generator";
 import type { ResolvedPlatformPolicy } from "./policies";
-
-const POLICY_COLORS: Record<ResolvedPlatformPolicy["policy"], string> = {
-  AUTO_APPLY_ALLOWED: "#22c55e",
-  ASSISTED_APPLY: "#38bdf8",
-  MANUAL_ONLY: "#f59e0b",
-  DISABLED: "#ef4444",
-};
 
 export function PrepPanel({
   jobId,
@@ -169,102 +162,73 @@ export function PrepPanel({
 
   return (
     <section className="panel form-section stack">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
-        <div>
-          <h2 style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <FileText size={18} /> Persiapan Lamaran (Tailored CV &amp; Cover Letter)
-          </h2>
-          <p className="field-hint">
-            Disusun khusus dari profil terverifikasi Anda — tanpa mengarang pengalaman atau skill.
-          </p>
+      <div className="section-heading" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
+          <span className="section-icon"><FileText size={18} /></span>
+          <div>
+            <h2>Persiapan Lamaran</h2>
+            <p>Buat CV & Cover Letter khusus lowongan ini.</p>
+          </div>
         </div>
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            padding: "4px 10px",
-            borderRadius: "999px",
-            fontSize: "0.78rem",
-            fontWeight: 600,
-            border: `1px solid ${POLICY_COLORS[policy.policy]}`,
-            color: POLICY_COLORS[policy.policy],
-          }}
-        >
-          <ShieldAlert size={13} /> {policy.label} ({policy.domain})
-        </span>
+        <Button type="button" size="small" disabled={pending || policy.policy === "DISABLED"} onClick={handleGenerate}>
+          <Sparkles size={14} /> {pending ? "Menyusun…" : currentDoc ? "Susun Ulang" : "Buat Draf"}
+        </Button>
       </div>
 
-      <p className="field-hint" style={{ marginTop: "-4px" }}>{policy.notes}</p>
-
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-        <Button
+      <div className="warm-chips-row">
+        <button
           type="button"
-          variant={activeTab === "tailored_cv" ? "default" : "outline"}
+          className={`warm-chip${activeTab === "tailored_cv" ? " active" : ""}`}
           onClick={() => { setActiveTab("tailored_cv"); setNotice(null); }}
         >
-          Tailored CV (Markdown)
-        </Button>
-        <Button
+          CV Khusus
+        </button>
+        <button
           type="button"
-          variant={activeTab === "cover_letter" ? "default" : "outline"}
+          className={`warm-chip${activeTab === "cover_letter" ? " active" : ""}`}
           onClick={() => { setActiveTab("cover_letter"); setNotice(null); }}
         >
           Cover Letter
-        </Button>
-        <Button type="button" variant="outline" disabled={pending || policy.policy === "DISABLED"} onClick={handleGenerate}>
-          <Sparkles size={15} /> {pending ? "Menyusun…" : currentDoc ? "Susun Ulang" : "Susun Dokumen"}
-        </Button>
+        </button>
       </div>
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       {!currentDoc ? (
-        <p className="field-hint">
-          Belum ada {activeTab === "tailored_cv" ? "Tailored CV" : "Cover Letter"} untuk lowongan ini. Klik <strong>Susun Dokumen</strong> untuk membuat draf siap pakai.
+        <p className="field-hint" style={{ margin: 0 }}>
+          Klik <strong>Buat Draf</strong> untuk menyusun {activeTab === "tailored_cv" ? "CV" : "Cover Letter"} siap pakai.
         </p>
       ) : (
-        <div className="stack">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <strong style={{ fontSize: "0.95rem" }}>{currentDoc.title}</strong>
-            <span className="field-hint">
-              Model: <code>{currentDoc.model_used}</code>
-              {currentDoc.fallback_used ? " · Template fallback" : ""}
-            </span>
-          </div>
-
-          {currentDoc.highlights.length > 0 && (
-            <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "0.86rem", opacity: 0.9 }}>
-              {currentDoc.highlights.map((h, i) => <li key={i}>{h}</li>)}
-            </ul>
-          )}
-
+        <div className="stack" style={{ gap: "0.75rem" }}>
           <textarea
             value={currentDraft}
             onChange={(e) => setDrafts((prev) => ({ ...prev, [activeTab]: e.target.value }))}
-            rows={14}
+            rows={10}
             style={{
               width: "100%",
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-              fontSize: "0.85rem",
-              lineHeight: 1.55,
-              padding: "12px",
-              borderRadius: "8px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "0.88rem",
+              lineHeight: 1.6,
+              padding: "0.9rem",
+              borderRadius: "0.9rem",
+              border: "1px solid #DFD8CF",
+              background: "#FAF8F5",
+              color: "#1C1917",
             }}
           />
 
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <Button type="button" disabled={pending || !isDirty} onClick={handleSave}>
-              <Save size={15} /> Simpan Perubahan
+          <div className="resume-actions">
+            <Button type="button" size="small" disabled={pending || !isDirty} onClick={handleSave}>
+              <Save size={14} /> Simpan
             </Button>
-            <Button type="button" variant="outline" onClick={handleCopy}>
-              {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Tersalin" : "Salin Teks"}
+            <Button type="button" size="small" variant="outline" onClick={handleCopy}>
+              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Tersalin" : "Salin"}
             </Button>
-            <Button type="button" variant="outline" onClick={handleExportPdf}>
-              <Printer size={15} /> Unduh PDF (ATS)
+            <Button type="button" size="small" variant="outline" onClick={handleExportPdf}>
+              <Printer size={14} /> PDF
             </Button>
-            <Button type="button" variant="outline" onClick={handleDownload}>
-              <Download size={15} /> Unduh .md
+            <Button type="button" size="small" variant="outline" onClick={handleDownload}>
+              <Download size={14} /> .md
             </Button>
           </div>
         </div>

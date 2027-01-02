@@ -8,10 +8,10 @@ import { runAiMatchAction } from "./actions";
 import type { MatchEvaluationRow } from "./matching";
 
 const VERDICT_LABELS: Record<MatchEvaluationRow["verdict"], string> = {
-  strong_match: "Strong Match",
-  good_match: "Good Match",
-  partial_match: "Partial Match",
-  weak_match: "Weak Match",
+  strong_match: "Sangat Cocok",
+  good_match: "Cocok",
+  partial_match: "Cukup Cocok",
+  weak_match: "Kurang Cocok",
 };
 
 export function AiMatchCard({ jobId, initial }: { jobId: string; initial: MatchEvaluationRow | null }) {
@@ -34,58 +34,61 @@ export function AiMatchCard({ jobId, initial }: { jobId: string; initial: MatchE
 
   return (
     <section className="panel form-section stack">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-        <div className="section-heading" style={{ margin: 0 }}>
-          <span className="section-icon"><Sparkles size={19} /></span>
+      <div className="section-heading" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
+          <span className="section-icon"><Sparkles size={18} /></span>
           <div>
-            <h2>Evaluasi Kecocokan AI</h2>
-            <p>Analisis mendalam kekuatan, celah persyaratan, dan saran aksi berbasis profil terverifikasi Anda.</p>
+            <h2>Evaluasi AI</h2>
+            <p>Cek kecocokan profil dengan lowongan ini.</p>
           </div>
         </div>
-        <Button type="button" disabled={pending} onClick={handleRun}>
-          <Sparkles size={15} /> {pending ? "Menganalisis…" : evaluation ? "Evaluasi Ulang" : "Evaluasi dengan AI"}
+        <Button type="button" size="small" disabled={pending} onClick={handleRun}>
+          <Sparkles size={14} /> {pending ? "Menganalisis…" : evaluation ? "Ulangi" : "Analisis AI"}
         </Button>
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
 
       {!evaluation ? (
-        <p className="field-hint">Belum ada evaluasi AI untuk lowongan ini. Klik tombol di atas untuk menghasilkan analisis terstruktur.</p>
+        <p className="field-hint" style={{ margin: 0 }}>Klik <strong>Analisis AI</strong> untuk melihat skor dan saran singkat.</p>
       ) : (
-        <div className="stack">
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <strong style={{ fontSize: "1.4rem" }}>{evaluation.ai_score}%</strong>
-            <span className="badge">{VERDICT_LABELS[evaluation.verdict]}</span>
-            <span className="badge">Model: {evaluation.model_used}</span>
-            {evaluation.fallback_used && <span className="badge">Mode Fallback Deterministik</span>}
+        <div className="stack" style={{ gap: "0.8rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+            <strong style={{ fontSize: "1.55rem", color: "#1C1917" }}>{evaluation.ai_score}%</strong>
+            <span className="warm-coral-badge">{VERDICT_LABELS[evaluation.verdict]}</span>
           </div>
-          <p style={{ margin: 0, lineHeight: 1.55 }}>{evaluation.summary}</p>
+          <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.6, color: "#44403C" }}>{evaluation.summary}</p>
 
-          {evaluation.strengths.length > 0 && (
-            <div>
-              <h3 style={{ margin: "0 0 6px", fontSize: "0.95rem" }}>Kekuatan Utama</h3>
-              <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "4px" }}>
-                {evaluation.strengths.map((item, i) => <li key={i}>{item}</li>)}
-              </ul>
-            </div>
-          )}
-
-          {evaluation.gaps.length > 0 && (
-            <div>
-              <h3 style={{ margin: "0 0 6px", fontSize: "0.95rem" }}>Celah / Risiko</h3>
-              <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "4px" }}>
-                {evaluation.gaps.map((item, i) => <li key={i}>{item}</li>)}
-              </ul>
-            </div>
-          )}
-
-          {evaluation.recommended_actions.length > 0 && (
-            <div>
-              <h3 style={{ margin: "0 0 6px", fontSize: "0.95rem" }}>Saran Aksi</h3>
-              <ul style={{ margin: 0, paddingLeft: "18px", display: "grid", gap: "4px" }}>
-                {evaluation.recommended_actions.map((item, i) => <li key={i}>{item}</li>)}
-              </ul>
-            </div>
+          {(evaluation.strengths.length > 0 || evaluation.gaps.length > 0 || evaluation.recommended_actions.length > 0) && (
+            <details className="job-advanced">
+              <summary style={{ color: "#E85D3F" }}>Lihat detail analisis</summary>
+              <div className="stack" style={{ marginTop: "0.7rem", gap: "0.7rem" }}>
+                {evaluation.strengths.length > 0 && (
+                  <div className="repeat-block" style={{ margin: 0 }}>
+                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Kekuatan</strong>
+                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
+                      {evaluation.strengths.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {evaluation.gaps.length > 0 && (
+                  <div className="repeat-block" style={{ margin: 0 }}>
+                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Perlu Diperhatikan</strong>
+                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
+                      {evaluation.gaps.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {evaluation.recommended_actions.length > 0 && (
+                  <div className="repeat-block" style={{ margin: 0 }}>
+                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Saran Aksi</strong>
+                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
+                      {evaluation.recommended_actions.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </details>
           )}
         </div>
       )}

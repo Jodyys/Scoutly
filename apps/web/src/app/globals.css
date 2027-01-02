@@ -916,10 +916,10 @@ textarea:focus {
 .job-filter-panel { display: grid; gap: 0.9rem; }
 .job-tabs { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 0.15rem; }
 .job-tabs::-webkit-scrollbar { display: none; }
-.job-tabs a { flex: none; padding: 0.5rem 0.95rem; border-radius: 999px; background: #fff; border: 1px solid var(--border); color: var(--muted-foreground); font-weight: 560; font-size: 0.85rem; text-decoration: none; transition: background 150ms ease, color 150ms ease; }
-.job-tabs a[aria-current] { background: #111317; border-color: #111317; color: #fff; }
-.job-tabs a:hover { color: var(--foreground); }
-.job-tabs a[aria-current]:hover { color: #fff; }
+.job-tabs a { flex: none; padding: 0.48rem 0.95rem; border-radius: 999px; background: #ffffff; border: 1px solid #eae5df; color: #57534e; font-weight: 600; font-size: 0.84rem; text-decoration: none; transition: background 150ms ease, color 150ms ease; }
+.job-tabs a[aria-current] { background: #1c1917 !important; border-color: #1c1917 !important; color: #ffffff !important; }
+.job-tabs a:hover { color: #1c1917; }
+.job-tabs a[aria-current]:hover { color: #ffffff !important; }
 .job-search-row { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
 .job-advanced summary { width: fit-content; cursor: pointer; color: #007AFF; font-size: 0.84rem; font-weight: 560; }
 .job-advanced-fields { margin-top: 0.8rem; }

@@ -1,415 +1,147 @@
 "use client";
 
-import { Lottie } from "lottie-react";
-import { useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
-const NAVY = [0.11, 0.098, 0.09, 1]; // #1C1917 Espresso
-const AMBER = [0.91, 0.365, 0.247, 1]; // #E85D3F Warm Coral
-const EMERALD = [0.961, 0.62, 0.482, 1]; // #F59E7B Soft Apricot
-const WHITE = [0.98, 0.973, 0.961, 1]; // #FAF8F5 Alabaster
-
-/** 1. Job Radar Pulse (Dashboard) */
-const jobRadarData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 60,
-  w: 120,
-  h: 120,
-  nm: "ScoutlyJobRadar",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "OuterPulse",
-      sr: 1,
-      ks: {
-        o: { a: 1, k: [{ t: 0, s: [65], e: [0] }, { t: 59, s: [0] }] },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 1, k: [{ t: 0, s: [45, 45, 100], e: [115, 115, 100] }, { t: 59, s: [115, 115, 100] }] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [84, 84] }, nm: "Ring" },
-        { ty: "st", c: { a: 0, k: EMERALD }, o: { a: 0, k: 100 }, w: { a: 0, k: 4 }, nm: "Stroke" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "AmberOrbit",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 1, k: [{ t: 0, s: [0], e: [360] }, { t: 60, s: [360] }] },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, -34] }, s: { a: 0, k: [14, 14] }, nm: "Dot" },
-        { ty: "fl", c: { a: 0, k: AMBER }, o: { a: 0, k: 100 }, nm: "Fill" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 3,
-      ty: 4,
-      nm: "CoreBadge",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 1, k: [{ t: 0, s: [94, 94, 100], e: [104, 104, 100] }, { t: 30, s: [104, 104, 100], e: [94, 94, 100] }, { t: 60, s: [94, 94, 100] }] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [42, 42] }, r: { a: 0, k: 14 }, nm: "Square" },
-        { ty: "fl", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, nm: "NavyFill" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-  ],
-};
-
-/** 2. Career Spark (Jobs / Auth) */
-const careerSparkData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 90,
-  w: 140,
-  h: 140,
-  nm: "ScoutlyCareerSpark",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "GoldCard",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 1, k: [{ t: 0, s: [-6], e: [6] }, { t: 45, s: [6], e: [-6] }, { t: 90, s: [-6] }] },
-        p: { a: 1, k: [{ t: 0, s: [70, 74, 0], e: [70, 62, 0] }, { t: 45, s: [70, 62, 0], e: [70, 74, 0] }, { t: 90, s: [70, 74, 0] }] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [62, 74] }, r: { a: 0, k: 14 }, nm: "Card" },
-        { ty: "fl", c: { a: 0, k: AMBER }, o: { a: 0, k: 100 }, nm: "Fill" },
-        { ty: "st", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, w: { a: 0, k: 3 }, nm: "Stroke" },
-      ],
-      ip: 0,
-      op: 90,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "EmeraldCheckDot",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 1, k: [{ t: 0, s: [98, 42, 0], e: [98, 34, 0] }, { t: 45, s: [98, 34, 0], e: [98, 42, 0] }, { t: 90, s: [98, 42, 0] }] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [24, 24] }, nm: "Badge" },
-        { ty: "fl", c: { a: 0, k: EMERALD }, o: { a: 0, k: 100 }, nm: "Fill" },
-      ],
-      ip: 0,
-      op: 90,
-      st: 0,
-    },
-  ],
-};
-
-/** 3. Briefcase Tracker (Lamaran) */
-const briefcaseData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 60,
-  w: 120,
-  h: 120,
-  nm: "ScoutlyBriefcase",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "CaseBody",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 1, k: [{ t: 0, s: [-3], e: [3] }, { t: 30, s: [3], e: [-3] }, { t: 60, s: [-3] }] },
-        p: { a: 1, k: [{ t: 0, s: [60, 66, 0], e: [60, 58, 0] }, { t: 30, s: [60, 58, 0], e: [60, 66, 0] }, { t: 60, s: [60, 66, 0] }] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [68, 48] }, r: { a: 0, k: 12 }, nm: "Body" },
-        { ty: "fl", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, nm: "Fill" },
-        { ty: "rc", p: { a: 0, k: [0, -28] }, s: { a: 0, k: [28, 12] }, r: { a: 0, k: 5 }, nm: "Handle" },
-        { ty: "st", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, w: { a: 0, k: 5 }, nm: "HandleStroke" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "Clasp",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 1, k: [{ t: 0, s: [60, 64, 0], e: [60, 56, 0] }, { t: 30, s: [60, 56, 0], e: [60, 64, 0] }, { t: 60, s: [60, 64, 0] }] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [16, 12] }, r: { a: 0, k: 4 }, nm: "Lock" },
-        { ty: "fl", c: { a: 0, k: AMBER }, o: { a: 0, k: 100 }, nm: "LockFill" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-  ],
-};
-
-/** 4. Document Scan (CV & Profile) */
-const documentScanData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 60,
-  w: 120,
-  h: 120,
-  nm: "ScoutlyDocScan",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "Page",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [58, 74] }, r: { a: 0, k: 12 }, nm: "Sheet" },
-        { ty: "fl", c: { a: 0, k: WHITE }, o: { a: 0, k: 100 }, nm: "WhiteFill" },
-        { ty: "st", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, w: { a: 0, k: 4 }, nm: "Border" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "ScanBar",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 1, k: [{ t: 0, s: [60, 34, 0], e: [60, 86, 0] }, { t: 30, s: [60, 86, 0], e: [60, 34, 0] }, { t: 60, s: [60, 34, 0] }] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [68, 7] }, r: { a: 0, k: 4 }, nm: "Bar" },
-        { ty: "fl", c: { a: 0, k: EMERALD }, o: { a: 0, k: 100 }, nm: "BarFill" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-  ],
-};
-
-/** 5. Compass (Preferensi & Sumber) */
-const compassData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 90,
-  w: 120,
-  h: 120,
-  nm: "ScoutlyCompass",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "Ring",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [76, 76] }, nm: "Dial" },
-        { ty: "fl", c: { a: 0, k: AMBER }, o: { a: 0, k: 100 }, nm: "DialFill" },
-        { ty: "st", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, w: { a: 0, k: 4 }, nm: "DialStroke" },
-      ],
-      ip: 0,
-      op: 90,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "Needle",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 1, k: [{ t: 0, s: [-25], e: [45] }, { t: 45, s: [45], e: [-25] }, { t: 90, s: [-25] }] },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 0, k: [100, 100, 100] },
-      },
-      shapes: [
-        { ty: "rc", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [12, 46] }, r: { a: 0, k: 6 }, nm: "Pin" },
-        { ty: "fl", c: { a: 0, k: NAVY }, o: { a: 0, k: 100 }, nm: "PinFill" },
-      ],
-      ip: 0,
-      op: 90,
-      st: 0,
-    },
-  ],
-};
-
-/** 6. Live Pulse (Logs & Pengaturan) */
-const livePulseData = {
-  v: "5.7.4",
-  fr: 30,
-  ip: 0,
-  op: 60,
-  w: 120,
-  h: 120,
-  nm: "ScoutlyPulse",
-  ddd: 0,
-  assets: [],
-  layers: [
-    {
-      ddd: 0,
-      ind: 1,
-      ty: 4,
-      nm: "Ripple",
-      sr: 1,
-      ks: {
-        o: { a: 1, k: [{ t: 0, s: [75], e: [0] }, { t: 59, s: [0] }] },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 1, k: [{ t: 0, s: [40, 40, 100], e: [110, 110, 100] }, { t: 59, s: [110, 110, 100] }] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [80, 80] }, nm: "Wave" },
-        { ty: "st", c: { a: 0, k: EMERALD }, o: { a: 0, k: 100 }, w: { a: 0, k: 5 }, nm: "WaveStroke" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-    {
-      ddd: 0,
-      ind: 2,
-      ty: 4,
-      nm: "CenterDot",
-      sr: 1,
-      ks: {
-        o: { a: 0, k: 100 },
-        r: { a: 0, k: 0 },
-        p: { a: 0, k: [60, 60, 0] },
-        a: { a: 0, k: [0, 0, 0] },
-        s: { a: 1, k: [{ t: 0, s: [92, 92, 100], e: [108, 108, 100] }, { t: 30, s: [108, 108, 100], e: [92, 92, 100] }, { t: 60, s: [92, 92, 100] }] },
-      },
-      shapes: [
-        { ty: "el", p: { a: 0, k: [0, 0] }, s: { a: 0, k: [34, 34] }, nm: "Core" },
-        { ty: "fl", c: { a: 0, k: EMERALD }, o: { a: 0, k: 100 }, nm: "CoreFill" },
-      ],
-      ip: 0,
-      op: 60,
-      st: 0,
-    },
-  ],
-};
-
-const ANIMATIONS = {
-  radar: jobRadarData,
-  spark: careerSparkData,
-  briefcase: briefcaseData,
-  document: documentScanData,
-  compass: compassData,
-  pulse: livePulseData,
-} as const;
-
-export type LottiePreset = keyof typeof ANIMATIONS;
+export type LottiePreset = "radar" | "spark" | "briefcase" | "document" | "compass" | "pulse";
 
 export function LottieAnimation({
   preset = "radar",
-  size = 56,
+  size = 48,
   className,
 }: {
   preset?: LottiePreset;
   size?: number;
   className?: string;
 }) {
-  const prefersReduced = useReducedMotion();
+  const reduced = useReducedMotion();
 
   return (
     <div
       className={className}
-      style={{ width: size, height: size, flexShrink: 0 }}
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        borderRadius: Math.round(size * 0.28),
+        background: "#F5F2ED",
+        border: "1px solid #EAE5DF",
+        display: "grid",
+        placeItems: "center",
+        overflow: "hidden",
+      }}
       aria-hidden="true"
     >
-      <Lottie
-        src={ANIMATIONS[preset]}
-        loop={!prefersReduced}
-        autoplay={!prefersReduced}
-        style={{ width: "100%", height: "100%" }}
-      />
+      {preset === "radar" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <motion.circle
+            cx="24"
+            cy="24"
+            r="16"
+            stroke="#E85D3F"
+            strokeWidth="2"
+            strokeOpacity="0.35"
+            animate={reduced ? undefined : { scale: [0.85, 1.08, 0.85], opacity: [0.25, 0.65, 0.25] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "24px", originY: "24px" }}
+          />
+          <circle cx="24" cy="24" r="9" fill="#1C1917" />
+          <motion.path
+            d="M24 18L28 28L24 25.5L20 28L24 18Z"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { y: [0, -1.5, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </svg>
+      )}
+
+      {preset === "spark" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <motion.rect
+            x="10"
+            y="12"
+            width="24"
+            height="26"
+            rx="6"
+            fill="#1C1917"
+            animate={reduced ? undefined : { rotate: [-4, 3, -4] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "22px", originY: "25px" }}
+          />
+          <rect x="15" y="19" width="12" height="2.6" rx="1.3" fill="#FAF8F5" />
+          <rect x="15" y="24" width="8" height="2.6" rx="1.3" fill="#A8A29E" />
+          <motion.circle
+            cx="34"
+            cy="14"
+            r="6"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { scale: [1, 1.16, 1] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "34px", originY: "14px" }}
+          />
+        </svg>
+      )}
+
+      {preset === "briefcase" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <motion.g
+            animate={reduced ? undefined : { y: [0, -2, 0] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <path d="M18 16V13C18 11.9 18.9 11 20 11H28C29.1 11 30 11.9 30 13V16" stroke="#1C1917" strokeWidth="2.6" strokeLinecap="round" />
+            <rect x="9" y="16" width="30" height="21" rx="6" fill="#1C1917" />
+            <rect x="20" y="23" width="8" height="5" rx="2" fill="#E85D3F" />
+          </motion.g>
+        </svg>
+      )}
+
+      {preset === "document" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <rect x="12" y="9" width="24" height="30" rx="5" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
+          <rect x="17" y="16" width="14" height="2.4" rx="1.2" fill="#1C1917" />
+          <rect x="17" y="22" width="10" height="2.4" rx="1.2" fill="#A8A29E" />
+          <motion.rect
+            x="9"
+            y="14"
+            width="30"
+            height="3"
+            rx="1.5"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { y: [0, 18, 0] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </svg>
+      )}
+
+      {preset === "compass" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <circle cx="24" cy="24" r="15" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
+          <motion.path
+            d="M24 13L28 24L24 35L20 24L24 13Z"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { rotate: [-18, 22, -18] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "24px", originY: "24px" }}
+          />
+          <circle cx="24" cy="24" r="2.6" fill="#1C1917" />
+        </svg>
+      )}
+
+      {preset === "pulse" && (
+        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+          <motion.circle
+            cx="24"
+            cy="24"
+            r="15"
+            stroke="#E85D3F"
+            strokeWidth="2.2"
+            animate={reduced ? undefined : { scale: [0.75, 1.12, 0.75], opacity: [0.7, 0.1, 0.7] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "24px", originY: "24px" }}
+          />
+          <circle cx="24" cy="24" r="7" fill="#E85D3F" />
+          <circle cx="24" cy="24" r="3" fill="#FAF8F5" />
+        </svg>
+      )}
     </div>
   );
 }
