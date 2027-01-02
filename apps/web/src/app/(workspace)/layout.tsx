@@ -21,7 +21,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           <Brand href="/dashboard" />
           <div className="mobile-top-actions">
             <MobileMenuDrawer locale={locale} />
-            <Link href="/pengaturan" className="mobile-avatar-btn" aria-label={locale === "en" ? "Settings" : "Pengaturan"}>
+            <Link href="/profil" className="mobile-avatar-btn" aria-label={locale === "en" ? "Profile" : "Profil"}>
               {avatar}
             </Link>
           </div>

@@ -5,7 +5,6 @@ import { LottieAnimation } from "@/components/lottie-animation";
 import { StaggerGroup, StaggerItem } from "@/components/motion-shell";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
-import { applicationDashboard } from "@/features/applications/data";
 import { jobDashboard } from "@/features/jobs/data";
 import { formatJobDate, jobTitle } from "@/features/jobs/format";
 import { getHunterDashboardSummary } from "@/features/observability/data";
@@ -18,10 +17,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const [{ user }, locale] = await Promise.all([requireUser(), getLocale()]);
   const en = locale === "en";
-  const [result, jobs, tracker, hunter] = await Promise.all([
+  const [result, jobs, hunter] = await Promise.all([
     getCandidateProfile(),
     jobDashboard(),
-    applicationDashboard(),
     getHunterDashboardSummary(user.id),
   ]);
 
@@ -37,7 +35,6 @@ export default async function DashboardPage() {
 
   const featured = jobs?.recent[0] ?? null;
   const listJobs = jobs?.recent.slice(1) ?? [];
-  const totalApps = tracker?.recent.length ?? 0;
   const bestAi = hunter?.bestAiScore ?? null;
 
   return (
@@ -61,12 +58,6 @@ export default async function DashboardPage() {
         <div className="warm-chips-row" aria-label={en ? "Quick filters" : "Filter cepat"}>
           <Link href="/lowongan" className="warm-chip active">{en ? "All Jobs" : "Semua"}</Link>
           <Link href="/lowongan?view=saved" className="warm-chip">{en ? "Saved" : "Tersimpan"}</Link>
-          <Link href="/lowongan?mode=remote" className="warm-chip">Remote</Link>
-          <Link href="/lowongan?tipe=full_time" className="warm-chip">Full-time</Link>
-          <Link href="/lamaran" className="warm-chip">
-            {en ? `Applications (${totalApps})` : `Lamaran (${totalApps})`}
-          </Link>
-          <Link href="/sumber" className="warm-chip">{en ? "Sources" : "Sumber"}</Link>
         </div>
       </StaggerItem>
 

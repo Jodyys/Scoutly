@@ -101,9 +101,7 @@ export function MobileMenuDrawer({ locale = "id" }: { locale?: Locale }) {
   const links = [
     { href: "/sumber", icon: Radar },
     { href: "/cv", icon: FileText },
-    { href: "/preferensi", icon: SlidersHorizontal },
     { href: "/logs", icon: Activity },
-    { href: "/pengaturan", icon: Settings },
   ];
 
   return (
@@ -149,9 +147,7 @@ export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
   const pathname = usePathname();
   const labels = navLabels[locale];
   const isCurrent = (href: string) =>
-    pathname === href ||
-    pathname.startsWith(`${href}/`) ||
-    (href === "/profil" && pathname === "/onboarding");
+    pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <nav className="mobile-bottom-nav" aria-label={locale === "en" ? "Mobile navigation" : "Navigasi mobile"}>
@@ -161,7 +157,7 @@ export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
       </Link>
       <Link href="/lowongan" aria-current={isCurrent("/lowongan") ? "page" : undefined}>
         <BriefcaseBusiness size={20} strokeWidth={1.9} aria-hidden="true" />
-        <span>{labels["/lowongan"] ?? "Lowongan"}</span>
+        <span>{labels["/lowongan"] ?? "Jobs"}</span>
       </Link>
       <motion.div whileHover={{ scale: 1.07 }} whileTap={{ scale: 0.91 }} transition={{ type: "spring", stiffness: 500, damping: 24 }} style={{ justifySelf: "center" }}>
         <Link href="/lowongan/tambah" className="mobile-fab" aria-label={locale === "en" ? "Add Job" : "Tambah Lowongan"}>
@@ -172,9 +168,9 @@ export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
         <ClipboardList size={20} strokeWidth={1.9} aria-hidden="true" />
         <span>{labels["/lamaran"] ?? "Lamaran"}</span>
       </Link>
-      <Link href="/profil" aria-current={isCurrent("/profil") ? "page" : undefined}>
-        <UserRound size={20} strokeWidth={1.9} aria-hidden="true" />
-        <span>{labels["/profil"] ?? "Profil"}</span>
+      <Link href="/pengaturan" aria-current={isCurrent("/pengaturan") ? "page" : undefined}>
+        <Settings size={20} strokeWidth={1.9} aria-hidden="true" />
+        <span>{labels["/pengaturan"] ?? "Pengaturan"}</span>
       </Link>
     </nav>
   );

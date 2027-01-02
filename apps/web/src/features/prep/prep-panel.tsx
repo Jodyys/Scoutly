@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Download, FileText, Printer, Save, Sparkles } from "lucide-react";
+import { Check, Copy, Download, Printer, Save } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { generateDocumentAction, saveDocumentAction } from "./actions";
@@ -161,31 +161,25 @@ export function PrepPanel({
   };
 
   return (
-    <section className="panel form-section stack">
-      <div className="section-heading" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
-          <span className="section-icon"><FileText size={18} /></span>
-          <div>
-            <h2>Persiapan Lamaran</h2>
-            <p>Buat CV & Cover Letter khusus lowongan ini.</p>
-          </div>
-        </div>
+    <section className="panel form-section stack" style={{ gap: "0.9rem" }}>
+      <div className="clean-card-bar">
+        <h2>Dokumen Lamaran</h2>
         <Button type="button" size="small" disabled={pending || policy.policy === "DISABLED"} onClick={handleGenerate}>
-          <Sparkles size={14} /> {pending ? "Menyusun…" : currentDoc ? "Susun Ulang" : "Buat Draf"}
+          {pending ? "Menyusun…" : currentDoc ? "Buat Ulang" : "Buat"}
         </Button>
       </div>
 
-      <div className="warm-chips-row">
+      <div className="segmented-tabs">
         <button
           type="button"
-          className={`warm-chip${activeTab === "tailored_cv" ? " active" : ""}`}
+          className={activeTab === "tailored_cv" ? "active" : ""}
           onClick={() => { setActiveTab("tailored_cv"); setNotice(null); }}
         >
-          CV Khusus
+          CV
         </button>
         <button
           type="button"
-          className={`warm-chip${activeTab === "cover_letter" ? " active" : ""}`}
+          className={activeTab === "cover_letter" ? "active" : ""}
           onClick={() => { setActiveTab("cover_letter"); setNotice(null); }}
         >
           Cover Letter
@@ -196,21 +190,21 @@ export function PrepPanel({
 
       {!currentDoc ? (
         <p className="field-hint" style={{ margin: 0 }}>
-          Klik <strong>Buat Draf</strong> untuk menyusun {activeTab === "tailored_cv" ? "CV" : "Cover Letter"} siap pakai.
+          Belum ada draf {activeTab === "tailored_cv" ? "CV" : "Cover Letter"}.
         </p>
       ) : (
-        <div className="stack" style={{ gap: "0.75rem" }}>
+        <div className="stack" style={{ gap: "0.7rem" }}>
           <textarea
             value={currentDraft}
             onChange={(e) => setDrafts((prev) => ({ ...prev, [activeTab]: e.target.value }))}
-            rows={10}
+            rows={9}
             style={{
               width: "100%",
               fontFamily: "var(--font-sans)",
-              fontSize: "0.88rem",
+              fontSize: "0.87rem",
               lineHeight: 1.6,
-              padding: "0.9rem",
-              borderRadius: "0.9rem",
+              padding: "0.85rem",
+              borderRadius: "0.85rem",
               border: "1px solid #DFD8CF",
               background: "#FAF8F5",
               color: "#1C1917",

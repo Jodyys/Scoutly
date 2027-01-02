@@ -2674,6 +2674,76 @@ button, a, summary, input, select, textarea {
   background: transparent !important;
 }
 
+/* Clean card header bar, segmented tabs, and generous Pengaturan spacing */
+.clean-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.clean-card-bar h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1c1917;
+  margin: 0;
+}
+.segmented-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.3rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: #f5f2ed;
+}
+.segmented-tabs button {
+  padding: 0.48rem 0.75rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: #57534e;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.segmented-tabs button.active {
+  background: #ffffff;
+  color: #1c1917;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.06);
+}
+.settings-section {
+  display: grid;
+  gap: 1.15rem;
+  padding: 1.35rem !important;
+}
+.settings-section form {
+  display: grid;
+  gap: 1rem;
+}
+.settings-section .check-field {
+  min-height: auto;
+  padding: 0.35rem 0;
+}
+
+.dashboard-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 0.78rem;
+}
+.dashboard-hero-row .dash-header-copy {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+}
+.dashboard-hero-row .dash-header-copy h1 {
+  line-height: 1.15;
+  margin: 0;
+}
+.dashboard-hero-row .dash-header-copy p {
+  line-height: 1.35;
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }

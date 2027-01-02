@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Sparkles } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { runAiMatchAction } from "./actions";
@@ -27,63 +27,49 @@ export function AiMatchCard({ jobId, initial }: { jobId: string; initial: MatchE
         if (res.error) setError(res.error);
         else if (res.evaluation) setEvaluation(res.evaluation);
       } catch {
-        setError("Gagal menghubungi layanan evaluasi AI.");
+        setError("Gagal mengevaluasi lowongan.");
       }
     });
   };
 
   return (
-    <section className="panel form-section stack">
-      <div className="section-heading" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
-          <span className="section-icon"><Sparkles size={18} /></span>
-          <div>
-            <h2>Evaluasi AI</h2>
-            <p>Cek kecocokan profil dengan lowongan ini.</p>
-          </div>
-        </div>
-        <Button type="button" size="small" disabled={pending} onClick={handleRun}>
-          <Sparkles size={14} /> {pending ? "Menganalisis…" : evaluation ? "Ulangi" : "Analisis AI"}
+    <section className="panel form-section stack" style={{ gap: "0.9rem" }}>
+      <div className="clean-card-bar">
+        <h2>Kecocokan</h2>
+        <Button type="button" size="small" variant="outline" disabled={pending} onClick={handleRun}>
+          <RefreshCw size={13} /> {pending ? "Memproses…" : evaluation ? "Cek Ulang" : "Cek Skor"}
         </Button>
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
 
       {!evaluation ? (
-        <p className="field-hint" style={{ margin: 0 }}>Klik <strong>Analisis AI</strong> untuk melihat skor dan saran singkat.</p>
+        <p className="field-hint" style={{ margin: 0 }}>Belum dievaluasi.</p>
       ) : (
-        <div className="stack" style={{ gap: "0.8rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-            <strong style={{ fontSize: "1.55rem", color: "#1C1917" }}>{evaluation.ai_score}%</strong>
+        <div className="stack" style={{ gap: "0.75rem" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "0.65rem" }}>
+            <strong style={{ fontSize: "1.85rem", lineHeight: 1, color: "#1C1917" }}>{evaluation.ai_score}%</strong>
             <span className="warm-coral-badge">{VERDICT_LABELS[evaluation.verdict]}</span>
           </div>
-          <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.6, color: "#44403C" }}>{evaluation.summary}</p>
+          <p style={{ margin: 0, fontSize: "0.88rem", lineHeight: 1.6, color: "#44403C" }}>{evaluation.summary}</p>
 
-          {(evaluation.strengths.length > 0 || evaluation.gaps.length > 0 || evaluation.recommended_actions.length > 0) && (
+          {(evaluation.strengths.length > 0 || evaluation.gaps.length > 0) && (
             <details className="job-advanced">
-              <summary style={{ color: "#E85D3F" }}>Lihat detail analisis</summary>
-              <div className="stack" style={{ marginTop: "0.7rem", gap: "0.7rem" }}>
+              <summary style={{ color: "#1C1917" }}>Rincian kecocokan</summary>
+              <div className="stack" style={{ marginTop: "0.65rem", gap: "0.6rem" }}>
                 {evaluation.strengths.length > 0 && (
-                  <div className="repeat-block" style={{ margin: 0 }}>
-                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Kekuatan</strong>
-                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
-                      {evaluation.strengths.map((item, i) => <li key={i}>{item}</li>)}
+                  <div className="repeat-block" style={{ margin: 0, padding: "0.8rem" }}>
+                    <strong style={{ fontSize: "0.8rem", color: "#1C1917" }}>Cocok</strong>
+                    <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.05rem", display: "grid", gap: "0.2rem", fontSize: "0.84rem" }}>
+                      {evaluation.strengths.slice(0, 3).map((item, i) => <li key={i}>{item}</li>)}
                     </ul>
                   </div>
                 )}
                 {evaluation.gaps.length > 0 && (
-                  <div className="repeat-block" style={{ margin: 0 }}>
-                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Perlu Diperhatikan</strong>
-                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
-                      {evaluation.gaps.map((item, i) => <li key={i}>{item}</li>)}
-                    </ul>
-                  </div>
-                )}
-                {evaluation.recommended_actions.length > 0 && (
-                  <div className="repeat-block" style={{ margin: 0 }}>
-                    <strong style={{ fontSize: "0.84rem", color: "#1C1917" }}>Saran Aksi</strong>
-                    <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", display: "grid", gap: "0.25rem", fontSize: "0.85rem" }}>
-                      {evaluation.recommended_actions.map((item, i) => <li key={i}>{item}</li>)}
+                  <div className="repeat-block" style={{ margin: 0, padding: "0.8rem" }}>
+                    <strong style={{ fontSize: "0.8rem", color: "#1C1917" }}>Catatan</strong>
+                    <ul style={{ margin: "0.35rem 0 0", paddingLeft: "1.05rem", display: "grid", gap: "0.2rem", fontSize: "0.84rem" }}>
+                      {evaluation.gaps.slice(0, 3).map((item, i) => <li key={i}>{item}</li>)}
                     </ul>
                   </div>
                 )}

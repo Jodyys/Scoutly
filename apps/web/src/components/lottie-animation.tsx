@@ -6,7 +6,7 @@ export type LottiePreset = "radar" | "spark" | "briefcase" | "document" | "compa
 
 export function LottieAnimation({
   preset = "radar",
-  size = 48,
+  size = 44,
   className,
 }: {
   preset?: LottiePreset;
@@ -14,132 +14,155 @@ export function LottieAnimation({
   className?: string;
 }) {
   const reduced = useReducedMotion();
+  const boxSize = Math.min(size, 44);
+  const iconSize = Math.round(boxSize * 0.62);
 
   return (
     <div
       className={className}
       style={{
-        width: size,
-        height: size,
+        width: boxSize,
+        height: boxSize,
         flexShrink: 0,
-        borderRadius: Math.round(size * 0.28),
-        background: "#F5F2ED",
+        borderRadius: 13,
+        background: "#FFFFFF",
         border: "1px solid #EAE5DF",
+        boxShadow: "0 2px 8px rgba(28, 25, 23, 0.05)",
         display: "grid",
         placeItems: "center",
         overflow: "hidden",
       }}
       aria-hidden="true"
     >
+      {/* Radar / Sources: sweeping radar beam + pulsing coral target */}
       {preset === "radar" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
-          <motion.circle
-            cx="24"
-            cy="24"
-            r="16"
-            stroke="#E85D3F"
-            strokeWidth="2"
-            strokeOpacity="0.35"
-            animate={reduced ? undefined : { scale: [0.85, 1.08, 0.85], opacity: [0.25, 0.65, 0.25] }}
-            transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: "24px", originY: "24px" }}
-          />
-          <circle cx="24" cy="24" r="9" fill="#1C1917" />
-          <motion.path
-            d="M24 18L28 28L24 25.5L20 28L24 18Z"
-            fill="#E85D3F"
-            animate={reduced ? undefined : { y: [0, -1.5, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </svg>
-      )}
-
-      {preset === "spark" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
-          <motion.rect
-            x="10"
-            y="12"
-            width="24"
-            height="26"
-            rx="6"
-            fill="#1C1917"
-            animate={reduced ? undefined : { rotate: [-4, 3, -4] }}
-            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: "22px", originY: "25px" }}
-          />
-          <rect x="15" y="19" width="12" height="2.6" rx="1.3" fill="#FAF8F5" />
-          <rect x="15" y="24" width="8" height="2.6" rx="1.3" fill="#A8A29E" />
-          <motion.circle
-            cx="34"
-            cy="14"
-            r="6"
-            fill="#E85D3F"
-            animate={reduced ? undefined : { scale: [1, 1.16, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: "34px", originY: "14px" }}
-          />
-        </svg>
-      )}
-
-      {preset === "briefcase" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <circle cx="16" cy="16" r="12" stroke="#E7E0D8" strokeWidth="1.6" />
+          <circle cx="16" cy="16" r="7" stroke="#E7E0D8" strokeWidth="1.4" />
           <motion.g
-            animate={reduced ? undefined : { y: [0, -2, 0] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+            animate={reduced ? undefined : { rotate: 360 }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: "linear" }}
+            style={{ originX: "16px", originY: "16px" }}
           >
-            <path d="M18 16V13C18 11.9 18.9 11 20 11H28C29.1 11 30 11.9 30 13V16" stroke="#1C1917" strokeWidth="2.6" strokeLinecap="round" />
-            <rect x="9" y="16" width="30" height="21" rx="6" fill="#1C1917" />
-            <rect x="20" y="23" width="8" height="5" rx="2" fill="#E85D3F" />
+            <path d="M16 16L16 4A12 12 0 0 1 26.4 10Z" fill="#E85D3F" fillOpacity="0.22" />
+            <line x1="16" y1="16" x2="16" y2="4.5" stroke="#E85D3F" strokeWidth="1.8" strokeLinecap="round" />
+          </motion.g>
+          <motion.circle
+            cx="21"
+            cy="11"
+            r="2.2"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { scale: [0.8, 1.35, 0.8], opacity: [0.6, 1, 0.6] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "21px", originY: "11px" }}
+          />
+          <circle cx="16" cy="16" r="2.5" fill="#1C1917" />
+        </svg>
+      )}
+
+      {/* Jobs / Spark: sleek animated job search lens + coral 4-point star */}
+      {preset === "spark" && (
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <motion.g
+            animate={reduced ? undefined : { y: [0, -1.5, 0] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <circle cx="14.5" cy="14.5" r="8.5" stroke="#1C1917" strokeWidth="2.2" />
+            <path d="M21 21L27 27" stroke="#1C1917" strokeWidth="2.4" strokeLinecap="round" />
+            <motion.path
+              d="M14.5 9.5L15.7 13.3L19.5 14.5L15.7 15.7L14.5 19.5L13.3 15.7L9.5 14.5L13.3 13.3Z"
+              fill="#E85D3F"
+              animate={reduced ? undefined : { scale: [0.85, 1.15, 0.85], rotate: [0, 15, 0] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              style={{ originX: "14.5px", originY: "14.5px" }}
+            />
           </motion.g>
         </svg>
       )}
 
-      {preset === "document" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
-          <rect x="12" y="9" width="24" height="30" rx="5" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
-          <rect x="17" y="16" width="14" height="2.4" rx="1.2" fill="#1C1917" />
-          <rect x="17" y="22" width="10" height="2.4" rx="1.2" fill="#A8A29E" />
-          <motion.rect
-            x="9"
-            y="14"
-            width="30"
-            height="3"
-            rx="1.5"
-            fill="#E85D3F"
-            animate={reduced ? undefined : { y: [0, 18, 0] }}
+      {/* Lamaran / Briefcase: crisp briefcase with animated coral check badge */}
+      {preset === "briefcase" && (
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <motion.g
+            animate={reduced ? undefined : { y: [0, -1.4, 0] }}
             transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-          />
+          >
+            <path d="M12 10V8.2C12 7.1 12.9 6.2 14 6.2H18C19.1 6.2 20 7.1 20 8.2V10" stroke="#1C1917" strokeWidth="2" strokeLinecap="round" />
+            <rect x="5" y="10" width="22" height="15.5" rx="4.2" stroke="#1C1917" strokeWidth="2" fill="#FAF8F5" />
+            <path d="M5 16.5H27" stroke="#1C1917" strokeWidth="1.6" strokeOpacity="0.25" />
+            <motion.rect
+              x="13.5"
+              y="14.5"
+              width="5"
+              height="4"
+              rx="1.4"
+              fill="#E85D3F"
+              animate={reduced ? undefined : { scale: [1, 1.18, 1] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              style={{ originX: "16px", originY: "16.5px" }}
+            />
+          </motion.g>
         </svg>
       )}
 
-      {preset === "compass" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
-          <circle cx="24" cy="24" r="15" fill="#FFFFFF" stroke="#1C1917" strokeWidth="2.4" />
-          <motion.path
-            d="M24 13L28 24L24 35L20 24L24 13Z"
-            fill="#E85D3F"
-            animate={reduced ? undefined : { rotate: [-18, 22, -18] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: "24px", originY: "24px" }}
-          />
-          <circle cx="24" cy="24" r="2.6" fill="#1C1917" />
-        </svg>
-      )}
-
-      {preset === "pulse" && (
-        <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} fill="none">
-          <motion.circle
-            cx="24"
-            cy="24"
-            r="15"
+      {/* CV & Profile / Document: crisp resume sheet with smooth coral scan laser */}
+      {preset === "document" && (
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <rect x="7" y="4.5" width="18" height="23" rx="3.5" stroke="#1C1917" strokeWidth="2" fill="#FAF8F5" />
+          <line x1="11" y1="11" x2="21" y2="11" stroke="#1C1917" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="11" y1="15.5" x2="18.5" y2="15.5" stroke="#A8A29E" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="11" y1="20" x2="16.5" y2="20" stroke="#A8A29E" strokeWidth="1.8" strokeLinecap="round" />
+          <motion.line
+            x1="5"
+            y1="9"
+            x2="27"
+            y2="9"
             stroke="#E85D3F"
             strokeWidth="2.2"
-            animate={reduced ? undefined : { scale: [0.75, 1.12, 0.75], opacity: [0.7, 0.1, 0.7] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: "24px", originY: "24px" }}
+            strokeLinecap="round"
+            animate={reduced ? undefined : { y: [0, 14, 0] }}
+            transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
           />
-          <circle cx="24" cy="24" r="7" fill="#E85D3F" />
-          <circle cx="24" cy="24" r="3" fill="#FAF8F5" />
+        </svg>
+      )}
+
+      {/* Preferensi / Compass: architectural dial with oscillating coral needle */}
+      {preset === "compass" && (
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <circle cx="16" cy="16" r="11.5" stroke="#1C1917" strokeWidth="2" fill="#FAF8F5" />
+          <motion.path
+            d="M16 8L19 16L16 24L13 16L16 8Z"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { rotate: [-22, 26, -22] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "16px", originY: "16px" }}
+          />
+          <circle cx="16" cy="16" r="2" fill="#1C1917" />
+        </svg>
+      )}
+
+      {/* Logs & Pengaturan / Pulse: crisp live heartbeat wave + coral dot */}
+      {preset === "pulse" && (
+        <svg viewBox="0 0 32 32" width={iconSize} height={iconSize} fill="none">
+          <motion.path
+            d="M4 16H9.5L12.5 9L16.5 23L20 13.5L22.5 16H28"
+            stroke="#1C1917"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={reduced ? undefined : { pathLength: 0.25, opacity: 0.5 }}
+            animate={reduced ? undefined : { pathLength: [0.25, 1, 1], opacity: [0.6, 1, 0.85] }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.circle
+            cx="26.5"
+            cy="16"
+            r="2.5"
+            fill="#E85D3F"
+            animate={reduced ? undefined : { scale: [0.85, 1.35, 0.85] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+            style={{ originX: "26.5px", originY: "16px" }}
+          />
         </svg>
       )}
     </div>
