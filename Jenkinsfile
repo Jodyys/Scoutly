@@ -37,7 +37,7 @@ pipeline {
               cd /opt/apps/scoutly
               git fetch origin main
               git reset --hard origin/main
-              docker run --rm -v /opt/apps/scoutly:/app -w /app node:22-alpine sh -c "npm ci && npm run typecheck -w @scoutly/web && npm test -w @scoutly/web"
+              docker run --rm -v /opt/apps/scoutly:/app -v scoutly_npm_cache:/root/.npm -w /app node:22-alpine sh -c "npm ci --prefer-offline --fetch-retries=5 --fetch-retry-mintimeout=5000 --fetch-retry-maxtimeout=30000 && npm run typecheck -w @scoutly/web && npm test -w @scoutly/web"
             '
           '''
         }
