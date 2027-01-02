@@ -1,6 +1,7 @@
-import { Activity, ArrowUpRight, Check, Circle, Radar, UserRound } from "lucide-react";
+import { Activity, ArrowUpRight, Check, Circle, Radar, SlidersHorizontal, UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LottieAnimation } from "@/components/lottie-animation";
 import { StaggerGroup, StaggerItem } from "@/components/motion-shell";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
@@ -72,18 +73,21 @@ export default async function DashboardPage() {
     <StaggerGroup className="stack dashboard">
       <StaggerItem>
         <header className="dash-header">
-          <div className="dash-header-copy">
-            <h1>{profile ? `${en ? "Welcome back" : "Halo"}, ${profile.fullName}` : "Dashboard"}</h1>
-            <p>
-              {profile
-                ? (en ? "Job Hunter status, AI matches, and application pipeline at a glance." : "Ringkasan status Job Hunter, kecocokan AI, dan progres lamaran Anda.")
-                : (en ? "Complete your candidate profile so AI matching stays accurate." : "Lengkapi profil kandidat agar skor AI dan dokumen lamaran akurat.")}
-            </p>
+          <div className="dashboard-hero-row">
+            <LottieAnimation preset="radar" size={52} />
+            <div className="dash-header-copy">
+              <h1>{profile ? `${en ? "Hello" : "Halo"}, ${profile.fullName}!` : "Dashboard"}</h1>
+              <p>
+                {profile
+                  ? (en ? "Hope you find some great jobs today." : "Semoga ketemu lowongan terbaik hari ini.")
+                  : (en ? "Complete your profile so AI matching stays accurate." : "Lengkapi profil agar skor AI dan lamaran akurat.")}
+              </p>
+            </div>
           </div>
           <div className="dash-header-actions">
             <Link href={profile ? "/profil" : "/onboarding"} className={buttonVariants({ variant: profile ? "outline" : "default", size: "small" })}>
               <UserRound size={14} aria-hidden="true" />
-              {profile ? (en ? "Edit profile" : "Edit profil") : (en ? "Complete profile" : "Isi profil")}
+              {profile ? (en ? "Profile" : "Profil") : (en ? "Complete profile" : "Isi profil")}
             </Link>
             <Link href="/sumber" className={buttonVariants({ variant: "outline", size: "small" })}>
               <Radar size={14} aria-hidden="true" />
@@ -95,6 +99,28 @@ export default async function DashboardPage() {
             </Link>
           </div>
         </header>
+      </StaggerItem>
+
+      <StaggerItem>
+        <div className="search-pill-bar">
+          <form action="/lowongan" method="get" className="search-pill-form" role="search">
+            <input
+              type="search"
+              name="q"
+              placeholder={en ? "Search job, titles, company..." : "Cari posisi, perusahaan, skill..."}
+              aria-label={en ? "Search jobs" : "Cari lowongan"}
+            />
+            <button type="submit">{en ? "Search" : "Cari"}</button>
+          </form>
+          <Link
+            href="/preferensi"
+            className="search-filter-circle"
+            aria-label={en ? "Job preferences & filter" : "Preferensi & filter"}
+            title={en ? "Preferences" : "Preferensi"}
+          >
+            <SlidersHorizontal size={18} aria-hidden="true" />
+          </Link>
+        </div>
       </StaggerItem>
 
       {hunter && (

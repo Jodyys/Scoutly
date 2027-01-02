@@ -47,20 +47,43 @@ export default async function JobDetailPage({ params, searchParams }: { params: 
   ];
   const descriptionBlocks = formatJobDescription(job.description);
 
+  const initialChar = (job.company || title || "S").trim().charAt(0).toUpperCase();
+  const salaryText = formatSalary(job.salary_min, job.salary_max);
+  const heroPills = [
+    job.employment_type && employmentTypes[job.employment_type],
+    job.experience_requirement && experienceLevels[job.experience_requirement],
+    job.work_mode && workModes[job.work_mode],
+  ].filter((v): v is NonNullable<typeof v> => Boolean(v));
+
   return (
     <div className="stack job-page">
-      <header className="dash-header">
-        <div className="dash-header-copy">
-          <Link className="job-back" href="/lowongan">← Lowongan</Link>
-          <h1>{title}</h1>
-          {(job.company || job.location) && <p>{[job.company, job.location].filter(Boolean).join(" · ")}</p>}
-        </div>
+      <div className="job-page-heading">
+        <Link className="job-back" href="/lowongan">← Lowongan</Link>
         <div className="dash-header-actions">
           <Link href={`/lowongan/${id}/edit`} className={buttonVariants({ variant: "outline", size: "small" })}><Pencil size={14} /> Edit</Link>
           {source && <a href={source} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "small" })}><ExternalLink size={14} /> Sumber</a>}
           <Link className={buttonVariants({ size: "small" })} href={application.data ? `/lamaran/${application.data.id}` : `/lamaran/tambah?lowongan=${id}`}>{application.data ? "Lihat lamaran" : "Lamar"}</Link>
         </div>
-      </header>
+      </div>
+
+      <section className="job-detail-hero">
+        <span className="job-monogram" style={{ width: "3.4rem", height: "3.4rem", fontSize: "1.35rem", borderRadius: "999px" }} aria-hidden="true">
+          {initialChar}
+        </span>
+        <h1>{title}</h1>
+        {job.company && <p className="job-detail-hero-company">{job.company}</p>}
+        {heroPills.length > 0 && (
+          <div className="job-detail-hero-pills">
+            {heroPills.map((pill) => <span key={pill}>{pill}</span>)}
+          </div>
+        )}
+        {(job.location || salaryText) && (
+          <div className="job-detail-hero-meta">
+            {job.location && <span>{job.location}</span>}
+            {salaryText && <span>{salaryText}</span>}
+          </div>
+        )}
+      </section>
 
       {result === "ditambah" && <Notice tone="success">Lowongan disimpan.</Notice>}
       {result === "diubah" && <Notice tone="success">Perubahan tersimpan.</Notice>}
