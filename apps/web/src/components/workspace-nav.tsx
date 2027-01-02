@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Activity, BriefcaseBusiness, ClipboardList, FileText, LayoutDashboard, Plus, Radar, Settings, SlidersHorizontal, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -93,8 +94,9 @@ export function WorkspaceHeaderTitle({ locale = "id" }: { locale?: Locale }) {
   );
 }
 
-export function MobileQuickStrip({ locale = "id" }: { locale?: Locale }) {
+export function MobileMenuDrawer({ locale = "id" }: { locale?: Locale }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const labels = navLabels[locale];
   const links = [
     { href: "/sumber", icon: Radar },
@@ -105,17 +107,41 @@ export function MobileQuickStrip({ locale = "id" }: { locale?: Locale }) {
   ];
 
   return (
-    <nav className="mobile-quick-strip" aria-label={locale === "en" ? "Quick tools" : "Menu cepat"}>
-      {links.map(({ href, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link key={href} href={href} className={`mobile-quick-pill${active ? " active" : ""}`}>
-            <Icon size={14} strokeWidth={2} aria-hidden="true" />
-            <span>{labels[href] ?? href}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="mobile-menu-details">
+      <button
+        type="button"
+        className="mobile-menu-btn"
+        aria-label={locale === "en" ? "Open menu" : "Buka menu"}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <SlidersHorizontal size={17} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {open && (
+        <>
+          <div className="mobile-menu-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div className="mobile-menu-popover" role="menu">
+            {links.map(({ href, icon: Icon }) => {
+              const active = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  role="menuitem"
+                  className={`mobile-menu-item${active ? " active" : ""}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <span className="mobile-menu-icon" aria-hidden="true">
+                    <Icon size={15} strokeWidth={2} />
+                  </span>
+                  <span>{labels[href] ?? href}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
