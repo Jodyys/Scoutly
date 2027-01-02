@@ -2293,6 +2293,35 @@ button, a, summary, input, select, textarea {
     color: #ffffff !important;
     stroke: #ffffff !important;
   }
+
+  /* Prevent CSS Grid blowout / horizontal overflow on mobile & Android WebView */
+  html,
+  body {
+    overflow-x: clip !important;
+    max-width: 100vw !important;
+  }
+  .workspace-shell,
+  .workspace-pane,
+  .workspace-main,
+  .stack,
+  .stack > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .warm-featured-card,
+  .warm-job-card,
+  .search-pill-form,
+  .warm-chips-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .warm-featured-title {
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

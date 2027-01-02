@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import { handleTelegramUpdate, verifyTelegramWebhookSecret, type TelegramUpdate } from "@/features/telegram/bot";
 
 export async function GET() {
-  const configured = Boolean(
-    process.env.TELEGRAM_BOT_TOKEN?.trim() &&
-      process.env.TELEGRAM_CHAT_ID?.trim() &&
-      process.env.TELEGRAM_WEBHOOK_SECRET?.trim(),
-  );
-  return NextResponse.json({ ok: true, configured });
+  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
