@@ -1,96 +1,81 @@
-# Scoutly
+# Scoutly — AI Job Hunter & Autopilot Platform with DevSecOps CI/CD
 
-Personal AI Job Hunter & Application Assistant — self-hosted on PostgreSQL 17 + Docker (no Supabase, no Chrome extension).
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Jodyys_Scoutly&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Jodyys_Scoutly)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Jodyys_Scoutly&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=Jodyys_Scoutly)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=Jodyys_Scoutly&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=Jodyys_Scoutly)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=Jodyys_Scoutly&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=Jodyys_Scoutly)
+[![Live Demo](https://img.shields.io/badge/Live-scoutly.jodyys.web.id-10b981?style=flat)](https://scoutly.jodyys.web.id)
 
-## Stack
+## Overview
 
-- **Web App:** Next.js 16 (App Router, Server Actions, standalone build on Node 22)
-- **Database:** PostgreSQL 17 (`pg` driver, pure SQL migrations in `db/migrations/`)
-- **Storage:** Private local volume (`/data/documents`) for original CVs & generated documents
-- **Deployment:** Docker Compose (`docker-compose.yml`)
+**Scoutly** is a self-hosted **AI Job Hunter & Application Autopilot** platform built with **Next.js 16**, **TypeScript**, and **PostgreSQL 17**. It automatically aggregates relevant roles from public job APIs and forwarded Email Job Alerts (LinkedIn, JobStreet, Glints, Dealls, Kalibrr via read-only IMAP), evaluates candidate fit using a multi-provider LLM failover gateway, drafts tailored CVs & cover letters (with 1-click ATS PDF export), and sends actionable match cards to a **Two-Way Telegram Bot**.
 
-## Quick Start on VPS (Docker Compose)
+The platform is delivered through an automated **7-stage Jenkins DevSecOps pipeline** enforcing **Vitest (55 tests)**, **Semgrep SAST**, **SonarCloud Quality Gate (`A/A/A/A`)**, **Trivy strict 0-CRITICAL container scanning**, and **HashiCorp Vault AppRole** secret injection.
 
-```bash
-git clone <your-repo-url> scoutly
-cd scoutly
-cp .env.example .env
+---
+
+## Features
+
+- Multi-provider LLM failover gateway (Groq → Google Gemini → OpenRouter) with deterministic fallback
+- Automated job collectors (Remotive, Arbeitnow, WeWorkRemotely, RemoteOK, Greenhouse, Jooble, JSearch, and read-only TLS IMAP Email Job Alerts)
+- Autopilot Pipeline: AI Match/Gap scoring + auto-generated Tailored CV & Cover Letter + 1-click ATS PDF export
+- Two-Way Telegram Bot with structured Match/Gap cards and inline action buttons (`Apply`, `Skip`, `Draft Cover Letter`, `Buka Link`)
+- Auto-updating Android WebView APK built via GitHub Actions
+- 7-stage Jenkins DevSecOps pipeline with Semgrep, SonarCloud, Trivy, HashiCorp Vault, DB migration, and Auto-Rollback
+
+---
+
+## Tech Stack
+
+- **Application:** Next.js 16 (App Router), React 19, TypeScript, PostgreSQL 17, Vitest
+- **Mobile:** Android WebView APK (Kotlin, Gradle, GitHub Actions)
+- **CI/CD & DevSecOps:** Jenkins, Semgrep, SonarCloud, Trivy, Docker, Docker Hub
+- **Infrastructure & Security:** HashiCorp Vault (Raft + AppRole + `tmpfs`), Caddy (Auto-HTTPS & CSP), Fail2Ban
+
+---
+
+## CI/CD Pipeline
+
+| Stage | Description |
+|-------|-------------|
+| 1. Checkout | Retrieve source code from GitHub via webhook trigger |
+| 2. Sync Repo & Run Tests | Run `npm run typecheck` and `vitest run` (55 unit tests) in `node:22-alpine` |
+| 3. Security Audit | Check for tracked secrets, run `npm audit`, **Semgrep SAST** (strict ERROR gate), and **SonarCloud Quality Gate** |
+| 4. Build Docker Image | Snapshot `:rollback` tag and build hardened `jodyys/scoutly-web` Alpine image (package managers stripped) |
+| 5. Trivy Container Scan | Enforce strict **0 CRITICAL CVE** gate (`--exit-code 1`) |
+| 6. Push to Docker Hub | Push tagged commit & `latest` image to Docker Hub |
+| 7. Vault Pull, Deploy & Migrate | Pull secrets via **HashiCorp Vault AppRole** to RAM-only `tmpfs`, deploy via Docker Compose, run `db/migrate.mjs`, verify `/api/health` (auto-rollback on failure), and notify Telegram |
+
+---
+
+## Project Workflow
+
+```text
+GitHub (Push to main)
+      │
+      ▼
+Jenkins DevSecOps Pipeline
+      │
+      ├── Typecheck & Vitest (55 Unit Tests)
+      ├── Semgrep SAST (OWASP Top 10 + Secrets)
+      ├── SonarCloud Quality Gate (A / A / A / A)
+      ├── Hardened Docker Build
+      ├── Trivy Strict 0-CRITICAL Scan
+      ├── Push to Docker Hub
+      └── Pull Secrets from HashiCorp Vault (AppRole -> RAM tmpfs)
+               │
+               ▼
+      Docker Compose Deploy + DB Migrate + Auto-Rollback
+               │
+               ▼
+      Caddy Reverse Proxy (Auto-HTTPS)
+               │
+               ▼
+      https://scoutly.jodyys.web.id + Telegram Autopilot Bot
 ```
 
-Edit `.env` and set at least a strong `POSTGRES_PASSWORD`:
+---
 
-```dotenv
-POSTGRES_USER=scoutly
-POSTGRES_PASSWORD=change_me_strong_password
-POSTGRES_DB=scoutly
-DATABASE_URL=postgres://scoutly:change_me_strong_password@postgres:5432/scoutly
-STORAGE_DIR=/data/documents
-```
+## Author
 
-Start PostgreSQL and Scoutly Web:
-
-```bash
-docker compose up -d --build
-```
-
-Verify health:
-
-```bash
-curl -s http://127.0.0.1:3000/api/health
-```
-
-Expected response: `{"status":"ok","database":"connected",...}`
-
-Open `http://<VPS_IP>:3000` (put behind Nginx/Caddy reverse proxy with HTTPS in production) and register your account at `/daftar`.
-
-## Database Migrations
-
-Fresh containers automatically apply `db/migrations/*.sql` on first Postgres init. For subsequent migrations on an existing database:
-
-```bash
-docker compose exec web node db/migrate.mjs
-```
-
-## Backup & Restore (VPS)
-
-Backup PostgreSQL + private CV volume:
-
-```bash
-# Database dump
-docker compose exec -T postgres pg_dump -U scoutly scoutly | gzip > scoutly_db_$(date +%F).sql.gz
-
-# Documents volume
-docker run --rm -v scoutly_scoutly_documents:/data -v $(pwd):/backup alpine \
-  tar czf /backup/scoutly_docs_$(date +%F).tar.gz -C /data .
-```
-
-Restore PostgreSQL:
-
-```bash
-gunzip -c scoutly_db_YYYY-MM-DD.sql.gz | docker compose exec -T postgres psql -U scoutly scoutly
-```
-
-## Local Development
-
-Requires **Node.js >= 22.13.0** and Docker (for PostgreSQL 17):
-
-```bash
-npm ci
-docker compose up -d postgres
-cp .env.example apps/web/.env.local
-npm run db:migrate
-npm run dev
-```
-
-Checks:
-
-```bash
-npm run typecheck
-npm run lint
-npm test
-npm run build
-```
-
-## Documentation
-
-- Refactor audit & architecture mapping: `docs/REFACTOR_AUDIT.md`
+**Devin Jodiyudanto** — [jodyys.web.id](https://jodyys.web.id)
