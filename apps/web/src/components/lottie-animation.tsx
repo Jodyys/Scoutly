@@ -3,9 +3,9 @@
 import { Lottie } from "lottie-react";
 import { useReducedMotion } from "motion/react";
 
-const NAVY = [0.141, 0.204, 0.302, 1]; // #24344D
-const AMBER = [0.91, 0.671, 0.212, 1]; // #E8AB36
-const EMERALD = [0.165, 0.659, 0.29, 1]; // #2AA84A
+const NAVY = [0.067, 0.067, 0.067, 1]; // #111111 Jet Black
+const AMBER = [0.71, 0.949, 0.239, 1]; // #B5F23D Electric Lime
+const EMERALD = [0.518, 0.8, 0.086, 1]; // #84CC16 Lime Deep
 const WHITE = [1, 1, 1, 1];
 
 /** 1. Job Radar Pulse (Dashboard) */

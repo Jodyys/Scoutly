@@ -1,13 +1,11 @@
-import { ArrowUpRight, Bookmark, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowUpRight, Briefcase, Mail, Plus, Search, SlidersHorizontal } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LottieAnimation } from "@/components/lottie-animation";
 import { StaggerGroup, StaggerItem } from "@/components/motion-shell";
 import { Notice } from "@/components/notice";
 import { RetryButton } from "@/components/retry-button";
-import { buttonVariants } from "@/components/ui/button";
-import { applicationDashboard, formatActivityDate } from "@/features/applications/data";
-import { statuses } from "@/features/applications/schema";
+import { applicationDashboard } from "@/features/applications/data";
 import { jobDashboard } from "@/features/jobs/data";
 import { formatJobDate, jobTitle } from "@/features/jobs/format";
 import { matchDashboardCount } from "@/features/matching/data";
@@ -40,194 +38,185 @@ export default async function DashboardPage() {
   }
 
   const { profile } = result;
-  const featuredJobs = jobs?.recent.slice(0, 3) ?? [];
-  const recentJobs = jobs?.recent ?? [];
+  const recommendedJobs = jobs?.recent.slice(0, 5) ?? [];
+  const totalApps = tracker?.recent.length ?? 0;
+  const totalJobs = jobs?.total ?? 0;
+  const bestAi = hunter?.bestAiScore ?? null;
+  const matchCount = matches ?? 0;
+
+  // Visual bar heights normalized cleanly for the Bento analytics cards
+  const statusBars = [
+    { label: "Mon", h: 36, tone: "" },
+    { label: "Tue", h: 52, tone: "" },
+    { label: "Wed", h: 68, tone: "is-dark" },
+    { label: "Thu", h: 84, tone: "is-dark" },
+    { label: "Fri", h: 95, tone: "is-lime" },
+    { label: "Sat", h: 58, tone: "" },
+    { label: "Sun", h: 40, tone: "" },
+  ];
+
+  const responseBars = [
+    { label: "Mon", h: 32, tone: "" },
+    { label: "Tue", h: 46, tone: "" },
+    { label: "Wed", h: 30, tone: "" },
+    { label: "Thu", h: 44, tone: "" },
+    { label: "Fri", h: 92, tone: "is-lime" },
+    { label: "Sat", h: 38, tone: "" },
+    { label: "Sun", h: 34, tone: "" },
+  ];
 
   return (
-    <StaggerGroup className="stack dashboard-v2">
-      {/* 1. Editorial Greeting Header */}
+    <StaggerGroup className="stack">
+      {/* 1. Bento Top Floating Pill Toolbar */}
       <StaggerItem>
-        <header className="dash-header">
+        <header className="bento-toolbar">
           <div className="dashboard-hero-row">
-            <LottieAnimation preset="radar" size={54} />
-            <div className="dash-header-copy">
-              <h1>{profile ? `${en ? "Hello" : "Halo"}, ${profile.fullName}!` : "Dashboard"}</h1>
-              <p>
-                {profile
-                  ? (en ? "Hope you find some great jobs today." : "Semoga ketemu lowongan terbaik hari ini.")
-                  : (en ? "Complete your profile so AI matching stays accurate." : "Lengkapi profil agar skor AI dan lamaran akurat.")}
+            <LottieAnimation preset="radar" size={44} />
+            <div>
+              <h1 style={{ fontSize: "clamp(1.35rem, 2.4vw, 1.75rem)", margin: 0 }}>
+                {profile ? `${en ? "Hi" : "Halo"}, ${profile.fullName}` : "Dashboard"}
+              </h1>
+              <p className="field-hint" style={{ margin: 0 }}>
+                {en ? `${totalJobs} jobs · ${totalApps} applications` : `${totalJobs} lowongan · ${totalApps} lamaran`}
               </p>
             </div>
           </div>
-          <div className="dash-header-actions">
-            {hunter && (
-              <Link href="/sumber" className="hunter-pill-badge">
-                <span className={`status-dot status-dot-${hunter.state === "running" ? "ok" : hunter.state === "error" ? "err" : "idle"}`} aria-hidden="true" />
-                {hunter.state === "running" ? (en ? "Hunter Active" : "Hunter Aktif") : (en ? "Hunter Idle" : "Hunter Jeda")}
-                {hunter.bestAiScore !== null ? ` · AI ${hunter.bestAiScore}%` : ""}
-              </Link>
-            )}
-            {!profile && (
-              <Link href="/onboarding" className={buttonVariants({ size: "small" })}>
-                {en ? "Complete profile" : "Isi profil"}
-              </Link>
-            )}
+
+          <div className="bento-pill-group">
+            <Link href="/lowongan/tambah" className="bento-pill bento-pill-dark">
+              <Plus size={15} aria-hidden="true" />
+              {en ? "Add Job" : "Tambah"}
+            </Link>
+            <Link href="/lowongan" className="bento-icon-circle" aria-label="Jobs" title="Jobs">
+              <Search size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/preferensi" className="bento-icon-circle" aria-label="Preferensi" title="Preferensi">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/lamaran" className="bento-icon-circle active" aria-label="Lamaran" title="Lamaran">
+              <Briefcase size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/sumber" className="bento-icon-circle" aria-label="Sumber" title="Sumber">
+              <Mail size={16} aria-hidden="true" />
+            </Link>
           </div>
         </header>
       </StaggerItem>
 
-      {/* 2. Pill Search Bar + Emerald Filter Circle */}
-      <StaggerItem>
-        <div className="search-pill-bar">
-          <form action="/lowongan" method="get" className="search-pill-form" role="search">
-            <input
-              type="search"
-              name="q"
-              placeholder={en ? "Search job, titles, company..." : "Cari posisi, perusahaan, skill..."}
-              aria-label={en ? "Search jobs" : "Cari lowongan"}
-            />
-            <button type="submit">{en ? "Search" : "Cari"}</button>
-          </form>
-          <Link
-            href="/preferensi"
-            className="search-filter-circle"
-            aria-label={en ? "Job preferences & filter" : "Preferensi & filter"}
-            title={en ? "Preferences" : "Preferensi"}
-          >
-            <SlidersHorizontal size={18} aria-hidden="true" />
-          </Link>
-        </div>
-      </StaggerItem>
-
-      {/* 3. Most Match / Featured Horizontal Carousel */}
-      <StaggerItem>
-        <section className="stack" aria-labelledby="featured-section-title">
-          <div className="section-row-header">
-            <h2 id="featured-section-title">
-              {en ? "Most Match Jobs" : "Pilihan Utama Untukmu"}
-              {matches !== null && matches > 0 && (
-                <span className="section-count-chip">
-                  <Sparkles size={12} aria-hidden="true" /> {matches} cocok 70%+
-                </span>
-              )}
-            </h2>
-            <Link href="/preferensi" className="section-row-link">
-              {en ? "Change interest" : "Ubah minat"}
-            </Link>
-          </div>
-
-          {featuredJobs.length > 0 ? (
-            <div className="match-carousel">
-              {featuredJobs.map((job, idx) => {
-                const isPrimary = idx === 0;
-                const initialChar = (job.company || jobTitle(job.title) || "S").trim().charAt(0).toUpperCase();
-                return (
-                  <Link
-                    key={job.id}
-                    href={`/lowongan/${job.id}`}
-                    className={`match-card ${isPrimary ? "match-card-amber" : "match-card-white"}`}
-                  >
-                    <div className="match-card-top">
-                      <span className="job-monogram" aria-hidden="true">{initialChar}</span>
-                      <Bookmark size={18} aria-hidden="true" className="match-card-bookmark" />
-                    </div>
-                    <div className="match-card-body">
-                      <span className="match-card-company">{job.company || job.source_name}</span>
-                      <h3>{jobTitle(job.title)}</h3>
-                      <p>{job.location || (en ? "Indonesia / Remote" : "Indonesia / Remote")}</p>
-                    </div>
-                    <div className="match-card-pills">
-                      <span>{job.source_name}</span>
-                      <span>{formatJobDate(job.date_found)}</span>
-                    </div>
+      {/* 2. Swiss Bento 2-Column Grid */}
+      <div className="bento-grid">
+        {/* Left Column: Analytics Bento Cards */}
+        <div className="bento-col">
+          <StaggerItem>
+            <section className="bento-card" aria-labelledby="bento-status-title">
+              <div className="bento-card-head">
+                <div>
+                  <h2 id="bento-status-title">{en ? "Application Status" : "Status Lamaran"}</h2>
+                  <p>{en ? "Pipeline overview" : "Ringkasan progres lamaran"}</p>
+                </div>
+                <div className="bento-head-actions">
+                  <span className="bento-float-stat">
+                    {totalApps} {en ? "Apps" : "Lamaran"}
+                    {bestAi !== null && <span className="bento-lime-chip">AI {bestAi}%</span>}
+                  </span>
+                  <Link href="/lamaran" className="bento-mini-btn" aria-label="Buka Lamaran">
+                    <ArrowUpRight size={15} aria-hidden="true" />
                   </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="panel form-section empty-editorial">
-              <LottieAnimation preset="spark" size={64} />
-              <div>
-                <h3>{en ? "No jobs discovered yet" : "Belum ada lowongan masuk"}</h3>
-                <p className="field-hint">{en ? "Connect Email Job Alert or Jooble in Sources to start discovering." : "Aktifkan Email Job Alert atau Jooble di menu Sumber untuk mulai mencari."}</p>
+                </div>
               </div>
-              <Link href="/sumber" className={buttonVariants({ size: "small" })}>
-                {en ? "Open Sources" : "Atur Sumber"}
+
+              <div className="bento-bars-wrap" aria-hidden="true">
+                {statusBars.map((bar) => (
+                  <div key={bar.label} className="bento-bar-col">
+                    <div className={`bento-bar-pill ${bar.tone}`} style={{ height: `${bar.h}%` }} />
+                    <span className="bento-bar-label">{bar.label}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </StaggerItem>
+
+          <StaggerItem>
+            <section className="bento-card" aria-labelledby="bento-response-title">
+              <div className="bento-card-head">
+                <div>
+                  <h2 id="bento-response-title">{en ? "Match & Discovery" : "Kecocokan & Penemuan"}</h2>
+                  <p>{en ? `${matchCount} jobs match 70%+` : `${matchCount} lowongan cocok 70%+`}</p>
+                </div>
+                <div className="bento-head-actions">
+                  <span className="bento-float-stat">
+                    {hunter?.jobsToday ?? 0} {en ? "Today" : "Hari ini"}
+                    <span className="bento-lime-chip">{hunter?.state === "running" ? "LIVE" : "IDLE"}</span>
+                  </span>
+                  <Link href="/sumber" className="bento-mini-btn" aria-label="Kelola Sumber">
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="bento-bars-wrap" aria-hidden="true">
+                {responseBars.map((bar) => (
+                  <div key={bar.label} className="bento-bar-col">
+                    <div className={`bento-bar-pill ${bar.tone}`} style={{ height: `${bar.h}%` }} />
+                    <span className="bento-bar-label">{bar.label}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </StaggerItem>
+        </div>
+
+        {/* Right Column: Recommended Jobs Bento Card */}
+        <StaggerItem>
+          <section className="bento-card" aria-labelledby="bento-jobs-title">
+            <div className="bento-card-head">
+              <div>
+                <h2 id="bento-jobs-title">{en ? "Recommended Jobs" : "Rekomendasi Lowongan"}</h2>
+                <p>{en ? "Suggested opportunities" : "Peluang terbaru untukmu"}</p>
+              </div>
+              <Link href="/lowongan" className="bento-mini-btn" aria-label="Lihat semua lowongan">
+                <SlidersHorizontal size={15} aria-hidden="true" />
               </Link>
             </div>
-          )}
-        </section>
-      </StaggerItem>
 
-      {/* 4. Recently Discovered Jobs (Jobs2Liv "Recently Viewed" style) */}
-      <StaggerItem>
-        <section className="stack" aria-labelledby="recent-section-title">
-          <div className="section-row-header">
-            <h2 id="recent-section-title">{en ? "Recently Discovered" : "Lowongan Terbaru"}</h2>
-            <Link href="/lowongan" className="section-row-link">
-              {en ? "See all" : "Lihat semua"} <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-          </div>
-
-          {jobs ? (
-            recentJobs.length > 0 ? (
-              <div className="recent-jobs-deck">
-                {recentJobs.map((job) => {
+            {recommendedJobs.length > 0 ? (
+              <div className="bento-job-list">
+                {recommendedJobs.map((job) => {
                   const initialChar = (job.company || jobTitle(job.title) || "S").trim().charAt(0).toUpperCase();
                   return (
-                    <Link key={job.id} href={`/lowongan/${job.id}`} className="recent-job-row">
-                      <span className="job-monogram" aria-hidden="true">{initialChar}</span>
-                      <div className="recent-job-info">
-                        <span className="recent-job-company">{job.company || job.source_name}</span>
-                        <h3>{jobTitle(job.title)}</h3>
-                        <p>{job.location || job.source_name}</p>
+                    <Link key={job.id} href={`/lowongan/${job.id}`} className="bento-job-item">
+                      <div className="bento-job-top">
+                        <span className="bento-job-logo" aria-hidden="true">{initialChar}</span>
+                        <div className="bento-job-meta">
+                          <h3>{jobTitle(job.title)}</h3>
+                          <p>{[job.company || job.source_name, formatJobDate(job.date_found)].filter(Boolean).join(" · ")}</p>
+                        </div>
+                        <span className="bento-job-arrow" aria-hidden="true">
+                          <ArrowUpRight size={15} />
+                        </span>
                       </div>
-                      <div className="recent-job-pills">
+                      <div className="bento-job-tags">
                         <span>{job.source_name}</span>
-                        <span>{formatJobDate(job.date_found)}</span>
+                        {job.location && <span>{job.location}</span>}
                       </div>
                     </Link>
                   );
                 })}
               </div>
             ) : (
-              <p className="field-hint">{en ? "No recent jobs yet." : "Belum ada lowongan terbaru."}</p>
-            )
-          ) : (
-            <div className="stack">
-              <Notice tone="error">{en ? "Unable to load jobs." : "Daftar lowongan belum dapat dimuat."}</Notice>
-              <RetryButton />
-            </div>
-          )}
-        </section>
-      </StaggerItem>
-
-      {/* 5. Active Applications Strip */}
-      {tracker && tracker.recent.length > 0 && (
-        <StaggerItem>
-          <section className="stack" aria-labelledby="tracker-section-title">
-            <div className="section-row-header">
-              <h2 id="tracker-section-title">{en ? "Active Applications" : "Lamaran Aktif"}</h2>
-              <Link href="/lamaran" className="section-row-link">
-                {en ? "Open tracker" : "Lihat semua"} <ArrowUpRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="recent-jobs-deck">
-              {tracker.recent.slice(0, 3).map((item) => (
-                <Link key={item.id} href={`/lamaran/${item.application_id}`} className="recent-job-row">
-                  <div className="recent-job-info">
-                    <h3>{jobTitle(item.title)}</h3>
-                    <p>{formatActivityDate(item.created_at)}</p>
-                  </div>
-                  <div className="recent-job-pills">
-                    <span className="pill-navy-solid">{statuses[item.new_status]}</span>
-                  </div>
+              <div className="stack" style={{ alignItems: "center", textAlign: "center", padding: "1.5rem 0.5rem" }}>
+                <LottieAnimation preset="spark" size={64} />
+                <p className="field-hint" style={{ margin: 0 }}>
+                  {en ? "No jobs yet. Activate Email Job Alert or Jooble in Sources." : "Belum ada lowongan. Aktifkan Email Job Alert atau Jooble di menu Sumber."}
+                </p>
+                <Link href="/sumber" className="bento-pill bento-pill-dark">
+                  {en ? "Open Sources" : "Atur Sumber"}
                 </Link>
-              ))}
-            </div>
+              </div>
+            )}
           </section>
         </StaggerItem>
-      )}
+      </div>
     </StaggerGroup>
   );
 }
