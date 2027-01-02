@@ -2639,6 +2639,20 @@ button, a, summary, input, select, textarea {
     flex: 1 1 auto;
     justify-content: center;
   }
+  .section-heading,
+  .dash-card-header {
+    flex-wrap: wrap !important;
+    gap: 0.65rem !important;
+  }
+  .gateway-grid,
+  .stats-grid,
+  .job-dashboard-stats,
+  .tracker-dashboard-stats {
+    grid-template-columns: 1fr !important;
+  }
+  .workspace-main {
+    padding-bottom: 7.5rem !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
