@@ -141,6 +141,9 @@ REMOTE
             set -e
             ssh -o StrictHostKeyChecking=accept-new ${VPS_USER}@${VPS_HOST} bash -s -- "${IMAGE_REPO}" <<'REMOTE'
               set -euo pipefail
+              if [ -x /opt/scripts/vault-pull-env.sh ] && [ -f /opt/scripts/.vault-approle-scoutly ]; then
+                /opt/scripts/vault-pull-env.sh scoutly
+              fi
               cd /opt/apps
               docker compose up -d --no-deps scoutly-web
               docker compose exec -T scoutly-web node db/migrate.mjs
