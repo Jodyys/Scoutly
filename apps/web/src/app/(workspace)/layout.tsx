@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { LocaleToggle } from "@/components/locale-toggle";
 import { MotionShell } from "@/components/motion-shell";
-import { MobileBottomNav, WorkspaceNav } from "@/components/workspace-nav";
+import { MobileBottomNav, MobileQuickStrip, WorkspaceNav } from "@/components/workspace-nav";
 import { requireUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
 
@@ -26,6 +26,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
             </Link>
           </div>
         </div>
+        <MobileQuickStrip locale={locale} />
         <div className="sidebar-cta-wrap">
           <Link href="/lowongan/tambah" className="button button-primary button-small" style={{ width: "100%", justifyContent: "center" }}>
             <Plus size={15} aria-hidden="true" />

@@ -2112,11 +2112,34 @@ h1, h2, h3,
   flex-shrink: 0;
 }
 
+/* Smoothness, Tactile Feedback & Mobile Quick-Strip */
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+}
+button, a, summary, input, select, textarea {
+  touch-action: manipulation;
+}
+.warm-job-card:active,
+.warm-btn-espresso:active,
+.warm-chip:active,
+.button:active {
+  transform: scale(0.975);
+}
+.mobile-quick-strip {
+  display: none;
+}
+
 /* Desktop Sidebar Warm Luxury */
 @media (min-width: 50.01rem) {
   .workspace-sidebar {
     background: #ffffff;
     border-right: 1px solid #eae5df;
+  }
+  .workspace-main {
+    max-width: 72rem;
+    margin-inline: auto;
+    width: 100%;
   }
   .workspace-nav a[aria-current="page"] {
     background: #1c1917;
@@ -2144,11 +2167,73 @@ h1, h2, h3,
     max-width: 100% !important;
     height: auto !important;
     z-index: 40 !important;
-    padding: 0.72rem 1rem !important;
+    padding: max(0.72rem, env(safe-area-inset-top)) 1rem 0.62rem !important;
     background: rgba(250, 248, 245, 0.94) !important;
     backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
     border-right: 0 !important;
     border-bottom: 1px solid #eae5df !important;
+    display: grid !important;
+    gap: 0.55rem !important;
+  }
+  .mobile-quick-strip {
+    display: flex !important;
+    align-items: center;
+    gap: 0.42rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.1rem;
+  }
+  .mobile-quick-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-quick-pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 0.36rem 0.78rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #eae5df;
+    color: #57534e;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  }
+  .mobile-quick-pill:active {
+    transform: scale(0.95);
+  }
+  .mobile-quick-pill.active {
+    background: #1c1917;
+    border-color: #1c1917;
+    color: #ffffff;
+  }
+  .mobile-quick-pill.active svg {
+    color: #e85d3f;
+  }
+  .grid-two {
+    grid-template-columns: 1fr !important;
+  }
+  .page-heading,
+  .section-bar,
+  .source-card-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+  }
+  .resume-actions,
+  .source-card-actions {
+    flex-wrap: wrap !important;
+  }
+  .source-url {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
   }
   .workspace-sidebar-top {
     display: flex !important;

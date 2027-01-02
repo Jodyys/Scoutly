@@ -11,9 +11,10 @@ export function MotionShell({ children }: { children: React.ReactNode }) {
     <MotionConfig reducedMotion="user">
       <motion.div
         key={pathname}
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+        style={{ willChange: "transform, opacity" }}
       >
         {children}
       </motion.div>

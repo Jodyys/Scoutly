@@ -93,6 +93,32 @@ export function WorkspaceHeaderTitle({ locale = "id" }: { locale?: Locale }) {
   );
 }
 
+export function MobileQuickStrip({ locale = "id" }: { locale?: Locale }) {
+  const pathname = usePathname();
+  const labels = navLabels[locale];
+  const links = [
+    { href: "/sumber", icon: Radar },
+    { href: "/cv", icon: FileText },
+    { href: "/preferensi", icon: SlidersHorizontal },
+    { href: "/logs", icon: Activity },
+    { href: "/pengaturan", icon: Settings },
+  ];
+
+  return (
+    <nav className="mobile-quick-strip" aria-label={locale === "en" ? "Quick tools" : "Menu cepat"}>
+      {links.map(({ href, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link key={href} href={href} className={`mobile-quick-pill${active ? " active" : ""}`}>
+            <Icon size={14} strokeWidth={2} aria-hidden="true" />
+            <span>{labels[href] ?? href}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function MobileBottomNav({ locale = "id" }: { locale?: Locale }) {
   const pathname = usePathname();
   const labels = navLabels[locale];
